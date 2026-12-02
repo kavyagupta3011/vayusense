@@ -221,3 +221,34 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ============================================
+# VayuSense project rules
+# ============================================
+
+# Data files (downloaded once, too big for Git)
+data/
+
+# Trained models and pipeline outputs
+artifacts/
+*.pkl
+*.joblib
+
+# Local databases
+*.db
+*.sqlite
+
+# Secrets (keep only the example file)
+.env.*
+!.env.example
+*.pem
+*.key
+.vault-token
+vault/data/
+
+# Ansible
+*.retry
+
+# Editors
+.vscode/
+.idea/
