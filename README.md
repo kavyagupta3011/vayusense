@@ -1,2 +1,35 @@
-# vayusense
-A Secure, self-retraining MLOps pipeline for next-day PM2.5 forecasting in Bengaluru using crowdsourced air-quality sensors
+# VayuSense
+
+Next-day PM2.5 forecasting for 4 areas of Bengaluru using 12 PurpleAir low-cost sensors and 3 official CPCB stations.
+
+Before every retraining, a trust gate checks each sensor and leaves out the ones that are broken or spoofed. A quality gate then makes sure the new model is not worse than the current one.
+
+CSE 816 Software Production Engineering, final project.
+
+## Tech stack
+
+- Python, LightGBM, FastAPI, MQTT (Mosquitto)
+- Git, GitHub, GitHub Actions
+- Jenkins
+- Docker, Docker Compose, Docker Hub
+- Kubernetes (Minikube)
+- Ansible
+- HashiCorp Vault
+- ELK (Elasticsearch, Logstash, Kibana) with Filebeat
+
+## Planned structure
+
+    data_tools/   download and fault labelling scripts
+    sensors/      sensor replay
+    app/          ingest service and forecast API
+    ml/           trust gate, training, quality gate
+    tests/        unit tests
+    k8s/          Kubernetes manifests
+    ansible/      Ansible roles
+    elk/          ELK setup
+    vault/        Vault setup
+    docs/         SRS and report
+
+## Documents
+
+- [Software Requirements Specification](docs/SRS/Vayusense_Srs.pdf)
