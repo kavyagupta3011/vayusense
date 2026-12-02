@@ -1,0 +1,13 @@
+sensor_index,name,area,latitude,longitude,days_2022,station,station_distance_km
+48743,UT Sensor 137,north,13.046836,77.58729,356,Hebbal,2.0
+48951,UW Sensor 311,north,13.048528,77.582275,357,Hebbal,2.2
+42325,UT Sensor 101,north,13.045313,77.573395,356,Hebbal,2.3
+32289,UT61,west,12.962635,77.520805,341,Bapuji Nagar,2.4
+42347,UT_48_109,west,12.927522,77.52707,307,Bapuji Nagar,3.0
+48927,UT_47_135,west,12.923874,77.54584,317,Bapuji Nagar,3.2
+35653,UT_25_35,central,13.006577,77.56588,343,Hebbal,3.3
+42727,UT113,central,12.999371,77.58052,353,Hebbal,3.4
+48691,UT141,central,12.997459,77.605705,332,Hebbal,4.1
+48955,UW309,south_central,12.97563,77.59815,337,Hombegowda Nagar,4.2
+48855,UT138,south_central,12.98462,77.6144,334,Hombegowda Nagar,5.8
+49097,UT150,south_central,12.99458,77.60342,349,Hombegowda Nagar,6.4
