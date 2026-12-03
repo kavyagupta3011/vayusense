@@ -84,9 +84,10 @@ def build_daily(readings, sensors):
                  .reset_index())
 
     station_of = sensors.groupby("area")["station"].first().to_dict()
+    # Same days for every area, so an area with missing sensor data still gets a row
+    all_days = pd.date_range(area_days["date"].min(), area_days["date"].max(), name="date")
     frames = []
     for area, days in area_days.groupby("area"):
-        all_days = pd.date_range(days["date"].min(), days["date"].max(), name="date")
         days = days.set_index("date").reindex(all_days)
         days["area"] = area
         station = load_station_days(station_of[area]).reindex(all_days)
