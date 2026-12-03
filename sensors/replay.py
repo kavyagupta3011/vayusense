@@ -68,6 +68,7 @@ if __name__ == "__main__":
     client = connect()
     previous_ts = None
     previous_mode = None
+    info = None
     try:
         for _, row in readings.iterrows():
             if previous_ts is not None:
@@ -79,9 +80,13 @@ if __name__ == "__main__":
                 print(json.dumps({"event": "mode_changed", "sensor_id": SENSOR_ID, "mode": mode}), flush=True)
                 previous_mode = mode
             message = make_message(row, area, mode)
-            client.publish(topic, json.dumps(message), qos=1)
+            info = client.publish(topic, json.dumps(message), qos=1)
             print(json.dumps({"event": "published", "topic": topic, **message}), flush=True)
             previous_ts = row["ts"]
+        # Wait until the last message has really been sent before closing
+        if info is not None:
+            info.wait_for_publish(timeout=60)
+        print(json.dumps({"event": "finished", "sensor_id": SENSOR_ID}), flush=True)
     except KeyboardInterrupt:
         print(json.dumps({"event": "stopped", "sensor_id": SENSOR_ID}), flush=True)
     finally:

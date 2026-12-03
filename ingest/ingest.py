@@ -18,6 +18,9 @@ def log(event, **fields):
 def open_db():
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
     db = sqlite3.connect(DB_PATH)
+    # WAL makes each save much faster, and lets the trust gate read while we write
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA synchronous=NORMAL")
     # One row per sensor per hour, so a repeated message is ignored
     db.execute("""
         CREATE TABLE IF NOT EXISTS readings (
