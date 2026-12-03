@@ -26,6 +26,11 @@ def current_version():
         return json.load(f)["version"]
 
 
+def passes(new_mae, current_mae, max_worse=MAX_WORSE):
+    # The new model may be at most max_worse worse than the current one (FR-M5)
+    return new_mae <= round(current_mae * (1 + max_worse), 3)
+
+
 def load_model(version):
     return lgb.Booster(model_file=f"{MODELS_DIR}/{version}/model.txt")
 
@@ -49,7 +54,7 @@ if __name__ == "__main__":
     else:
         current_metrics = evaluate(load_model(current), test_rows)
         limit = round(current_metrics["mae"] * (1 + MAX_WORSE), 3)
-        passed = new_metrics["mae"] <= limit
+        passed = passes(new_metrics["mae"], current_metrics["mae"])
 
     report = {"new_version": new, "current_version": current, "new": new_metrics,
               "current": current_metrics, "mae_limit": limit, "passed": passed,
