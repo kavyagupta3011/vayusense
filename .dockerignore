@@ -1,0 +1,15 @@
+# Never copy these into an image
+.git
+.github
+.venv
+.env
+.env.*
+data
+artifacts
+docs
+tests
+*.tar.gz
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
