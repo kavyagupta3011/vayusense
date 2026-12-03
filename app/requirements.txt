@@ -1,0 +1,6 @@
+# Ingest service and forecast API (the API also uses the ml/ helpers)
+fastapi==0.162.5
+lightgbm==4.7.0
+pandas==2.3.3
+paho-mqtt==2.2.0
+uvicorn==0.54.0
