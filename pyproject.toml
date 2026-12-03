@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Folders with our code, so tests can import from them directly
+pythonpath = ["ml", "ingest", "app", "sensors"]
+
+[tool.ruff]
+line-length = 120
