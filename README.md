@@ -56,3 +56,19 @@ In another terminal, replay one sensor (any id from `data_tools/selected_sensors
     SENSOR_ID=48743 python sensors/replay.py
 
 To spoof a sensor while it runs, change its value to `"spoofed"` in `config/sensor_modes.json`.
+
+## Running with Docker Compose
+
+This starts Mosquitto, the ingest service, the API and all 12 sensors. The images contain only code: `data/`, `artifacts/` and `config/` are mounted from this folder.
+
+    docker compose up -d --build
+
+- Dashboard: http://localhost:8000 (if port 8000 is taken, start with `API_PORT=8001 docker compose up -d --build`)
+- Faster replay: `SPEED_SECONDS=0.5 docker compose up -d`
+- Follow the logs of one service: `docker compose logs -f ingest`
+- Spoof a sensor while it runs: change its value to `"spoofed"` in `config/sensor_modes.json`
+- Retrain (trust gate, training, quality gate): `docker compose run --rm retrain`
+
+Stop everything:
+
+    docker compose down
