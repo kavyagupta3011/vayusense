@@ -1,4 +1,6 @@
+lightgbm==4.7.0
 pandas==2.3.3
 paho-mqtt==2.2.0
 python-dotenv==1.2.4
 requests==2.34.2
+scikit-learn==1.7.2
