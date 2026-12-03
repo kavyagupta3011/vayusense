@@ -1,0 +1,135 @@
+# The whole app on one machine.
+#   Start:   docker compose up -d --build
+#   Stop:    docker compose down
+#   Retrain: docker compose run --rm retrain
+name: vayusense
+
+# Settings shared by all 12 sensors
+x-sensor: &sensor
+  image: vayusense-sensor:dev
+  pull_policy: never  # built by sensor-48743 below, never downloaded
+  volumes:
+    - ./data/sensors:/data/sensors:ro
+    # The folder, not the file, so edits to sensor_modes.json are seen at once
+    - ./config:/app/config:ro
+  depends_on: [mosquitto]
+  restart: on-failure
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    command: mosquitto -c /mosquitto-no-auth.conf
+    restart: on-failure
+
+  ingest:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    image: vayusense-app:dev
+    command: python ingest/ingest.py
+    volumes:
+      - ./data:/data
+    depends_on: [mosquitto]
+    restart: on-failure
+
+  api:
+    image: vayusense-app:dev
+    pull_policy: never  # built by ingest above
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./data:/data
+      - ./artifacts:/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: on-failure
+
+  # Only runs when asked: docker compose run --rm retrain
+  retrain:
+    build:
+      context: .
+      dockerfile: ml/Dockerfile
+    image: vayusense-ml:dev
+    volumes:
+      - ./data:/data
+      - ./artifacts:/artifacts
+    profiles: [retrain]
+
+  sensor-48743:  # north
+    <<: *sensor
+    build:
+      context: .
+      dockerfile: sensors/Dockerfile
+    environment:
+      SENSOR_ID: "48743"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-48951:  # north
+    <<: *sensor
+    environment:
+      SENSOR_ID: "48951"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-42325:  # north
+    <<: *sensor
+    environment:
+      SENSOR_ID: "42325"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-32289:  # west
+    <<: *sensor
+    environment:
+      SENSOR_ID: "32289"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-42347:  # west
+    <<: *sensor
+    environment:
+      SENSOR_ID: "42347"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-48927:  # west
+    <<: *sensor
+    environment:
+      SENSOR_ID: "48927"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-35653:  # central
+    <<: *sensor
+    environment:
+      SENSOR_ID: "35653"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-42727:  # central
+    <<: *sensor
+    environment:
+      SENSOR_ID: "42727"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-48691:  # central
+    <<: *sensor
+    environment:
+      SENSOR_ID: "48691"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-48955:  # south_central
+    <<: *sensor
+    environment:
+      SENSOR_ID: "48955"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-48855:  # south_central
+    <<: *sensor
+    environment:
+      SENSOR_ID: "48855"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
+
+  sensor-49097:  # south_central
+    <<: *sensor
+    environment:
+      SENSOR_ID: "49097"
+      SPEED_SECONDS: ${SPEED_SECONDS:-2}
