@@ -21,7 +21,8 @@ CSE 816 Software Production Engineering, final project.
 
     data_tools/   download and fault labelling scripts
     sensors/      sensor replay
-    app/          ingest service and forecast API
+    ingest/       ingest service (MQTT to SQLite)
+    app/          forecast API
     ml/           trust gate, training, quality gate
     tests/        unit tests
     k8s/          Kubernetes manifests
@@ -41,3 +42,17 @@ Start the MQTT broker (Mosquitto) with Docker:
     docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
 
 Stop and start it later with `docker stop mosquitto` and `docker start mosquitto`.
+
+Install the Python packages (inside the venv):
+
+    pip install -r requirements.txt
+
+Start the ingest service. It saves readings to `data/vayusense.db`:
+
+    python ingest/ingest.py
+
+In another terminal, replay one sensor (any id from `data_tools/selected_sensors.csv`):
+
+    SENSOR_ID=48743 python sensors/replay.py
+
+To spoof a sensor while it runs, change its value to `"spoofed"` in `config/sensor_modes.json`.
