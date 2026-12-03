@@ -2,8 +2,8 @@ import json
 import os
 import time
 
-import pandas as pd
 import paho.mqtt.client as mqtt
+import pandas as pd
 
 SENSOR_ID = int(os.getenv("SENSOR_ID", "48743"))
 SENSORS_FILE = os.getenv("SENSORS_FILE", "data_tools/selected_sensors.csv")
