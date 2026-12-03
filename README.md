@@ -33,3 +33,11 @@ CSE 816 Software Production Engineering, final project.
 ## Documents
 
 - [Software Requirements Specification](docs/SRS/Vayusense_Srs.pdf)
+
+## Running locally
+
+Start the MQTT broker (Mosquitto) with Docker:
+
+    docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+
+Stop and start it later with `docker stop mosquitto` and `docker start mosquitto`.
