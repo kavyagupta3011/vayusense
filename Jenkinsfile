@@ -89,24 +89,20 @@ pipeline {
         }
 
         stage('Push') {
-            // The Docker Hub token comes from Jenkins credentials, never from this file (FR-X2).
-            // Single quotes, so Groovy never puts the token into the command line
+            // The Docker Hub token is read from Vault at push time (FR-X2).
+            // Jenkins only holds the AppRole login, which can read that one secret
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-vayusense',
-                                                  usernameVariable: 'DH_USER',
-                                                  passwordVariable: 'DH_TOKEN')]) {
-                    sh '''
-                        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
-                        for img in sensor app ml; do
-                            docker push $REGISTRY_USER/vayusense-$img:$TAG
-                            docker push $REGISTRY_USER/vayusense-$img:latest
-                        done
-                    '''
+                withCredentials([string(credentialsId: 'vault-role-id', variable: 'VAULT_ROLE_ID'),
+                                 string(credentialsId: 'vault-secret-id', variable: 'VAULT_SECRET_ID')]) {
+                    dir('ansible') {
+                        sh 'ansible-playbook push.yml -e image_tag=$TAG'
+                    }
                 }
             }
             post {
                 always {
-                    sh 'docker logout'
+                    // The playbook logs out too; this is a safety net if it crashed
+                    sh 'docker logout || true'
                 }
             }
         }

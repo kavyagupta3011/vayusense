@@ -1,0 +1,7 @@
+# Where Vault is and which secret to read
+vault_url: http://127.0.0.1:8200
+vault_mount: secret
+vault_dockerhub_path: vayusense/dockerhub
+# The AppRole login comes from the environment (Jenkins puts it there)
+vault_role_id: "{{ lookup('ansible.builtin.env', 'VAULT_ROLE_ID') }}"
+vault_secret_id: "{{ lookup('ansible.builtin.env', 'VAULT_SECRET_ID') }}"

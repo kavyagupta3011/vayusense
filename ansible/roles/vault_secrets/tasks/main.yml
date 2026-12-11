@@ -1,0 +1,27 @@
+# Logs in to Vault with the AppRole, reads the Docker Hub login and logs Docker in.
+# no_log keeps the token out of the console and the logs.
+- name: The Vault AppRole login is set
+  ansible.builtin.assert:
+    that:
+      - vault_role_id | length > 0
+      - vault_secret_id | length > 0
+    fail_msg: "Set VAULT_ROLE_ID and VAULT_SECRET_ID (Jenkins credentials vault-role-id and vault-secret-id)"
+    quiet: true
+
+- name: Read the Docker Hub login from Vault
+  community.hashi_vault.vault_kv2_get:
+    url: "{{ vault_url }}"
+    auth_method: approle
+    role_id: "{{ vault_role_id }}"
+    secret_id: "{{ vault_secret_id }}"
+    engine_mount_point: "{{ vault_mount }}"
+    path: "{{ vault_dockerhub_path }}"
+  register: dockerhub
+  no_log: true
+
+- name: Log Docker in to Docker Hub
+  ansible.builtin.command:
+    cmd: docker login -u {{ dockerhub.secret.username }} --password-stdin
+    stdin: "{{ dockerhub.secret.token }}"
+  changed_when: true
+  no_log: true

@@ -1,0 +1,22 @@
+# Pushes the three images to Docker Hub, using the login stored in Vault.
+# Usage: cd ansible && ansible-playbook push.yml -e image_tag=<build number>
+- name: Push images to Docker Hub
+  hosts: local
+  gather_facts: false
+  vars:
+    images: [vayusense-sensor, vayusense-app, vayusense-ml]
+  tasks:
+    - name: Log in through Vault, push, and always log out
+      block:
+        - name: Get the Docker Hub login from Vault
+          ansible.builtin.include_role:
+            name: vault_secrets
+
+        - name: Push each image with the build tag and latest
+          ansible.builtin.command: docker push {{ registry_user }}/{{ item.0 }}:{{ item.1 }}
+          loop: "{{ images | product([image_tag, 'latest']) | list }}"
+          changed_when: true
+      always:
+        - name: Log Docker out, so no token stays on disk
+          ansible.builtin.command: docker logout
+          changed_when: true
