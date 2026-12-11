@@ -1,0 +1,87 @@
+# Forecast API and dashboard: 2 pods behind a NodePort Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: vayusense
+  labels:
+    app: api
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 2
+  # Start a new pod and wait until it is ready before stopping an old one,
+  # so no request fails during an update (FR-K5, NFR-R1)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: api
+          image: kavyagupta3011/vayusense-app:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          # Only send traffic to a pod once it has a model loaded (NFR-R4)
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          # Restart a pod that stops answering
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
+          # The CPU request is what the HPA will measure against later
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: artifacts
+              mountPath: /artifacts
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+        - name: artifacts
+          persistentVolumeClaim:
+            claimName: vayusense-artifacts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: vayusense
+  labels:
+    app: api
+spec:
+  # NodePort: reachable from the laptop on port 30080 of the Minikube node
+  type: NodePort
+  selector:
+    app: api
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30080
