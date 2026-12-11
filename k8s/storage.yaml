@@ -1,0 +1,25 @@
+# Disks that survive pods being deleted (FR-K4, NFR-R3).
+# Minikube's default storage class creates them on the node automatically.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vayusense-data
+  namespace: vayusense
+spec:
+  # Sensor and station files, and the readings database
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vayusense-artifacts
+  namespace: vayusense
+spec:
+  # Models, current.json, trust and quality reports
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
