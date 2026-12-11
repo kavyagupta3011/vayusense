@@ -1,0 +1,20 @@
+# Checks that Ansible works and can reach the cluster.
+# Usage: cd ansible && ansible-playbook ping.yml
+- name: Check Ansible and the cluster
+  hosts: local
+  gather_facts: false
+  tasks:
+    - name: Ansible can run tasks here
+      ansible.builtin.ping:
+
+    - name: Read the vayusense namespace
+      kubernetes.core.k8s_info:
+        kind: Namespace
+        name: "{{ k8s_namespace }}"
+      register: ns
+
+    - name: The namespace exists
+      ansible.builtin.assert:
+        that: ns.resources | length == 1
+        success_msg: "Cluster reachable, namespace {{ k8s_namespace }} found"
+        fail_msg: "Namespace {{ k8s_namespace }} not found (is Minikube running?)"

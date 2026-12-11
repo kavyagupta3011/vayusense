@@ -1,0 +1,3 @@
+# Settings shared by every playbook and role
+k8s_namespace: vayusense
+registry_user: kavyagupta3011
