@@ -1,0 +1,734 @@
+# 12 sensor pods, one for each real PurpleAir sensor (FR-K2, FR-S1 to FR-S5).
+# They only send to Mosquitto and do not listen on any port, so they need no Service.
+# Each one reads the sensor-modes ConfigMap as a file, so editing it spoofs a sensor.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-48743
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "48743"
+    area: north
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "48743"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "48743"
+        area: north
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "48743"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-48951
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "48951"
+    area: north
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "48951"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "48951"
+        area: north
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "48951"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-42325
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "42325"
+    area: north
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "42325"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "42325"
+        area: north
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "42325"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-32289
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "32289"
+    area: west
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "32289"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "32289"
+        area: west
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "32289"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-42347
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "42347"
+    area: west
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "42347"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "42347"
+        area: west
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "42347"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-48927
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "48927"
+    area: west
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "48927"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "48927"
+        area: west
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "48927"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-35653
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "35653"
+    area: central
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "35653"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "35653"
+        area: central
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "35653"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-42727
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "42727"
+    area: central
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "42727"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "42727"
+        area: central
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "42727"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-48691
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "48691"
+    area: central
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "48691"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "48691"
+        area: central
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "48691"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-48955
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "48955"
+    area: south_central
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "48955"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "48955"
+        area: south_central
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "48955"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-48855
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "48855"
+    area: south_central
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "48855"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "48855"
+        area: south_central
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "48855"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-49097
+  namespace: vayusense
+  labels:
+    app: sensor
+    sensor-id: "49097"
+    area: south_central
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensor
+      sensor-id: "49097"
+  template:
+    metadata:
+      labels:
+        app: sensor
+        sensor-id: "49097"
+        area: south_central
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: sensor
+          image: kavyagupta3011/vayusense-sensor:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENSOR_ID
+              value: "49097"
+            - name: MQTT_HOST
+              value: mosquitto
+            - name: SPEED_SECONDS
+              value: "2"
+            - name: MODES_FILE
+              value: /config/sensor_modes.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: modes
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 80Mi
+            limits:
+              memory: 200Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+            readOnly: true
+        - name: modes
+          configMap:
+            name: sensor-modes
