@@ -81,6 +81,7 @@ Start a cluster just for this project (first time only), then make `vayusense` t
     minikube profile vayusense
     kubectl apply -f k8s/namespace.yaml
     kubectl config set-context --current --namespace=vayusense
+    minikube addons enable metrics-server -p vayusense   # CPU numbers for the API autoscaler
 
 Create the storage, copy the sensor files, station files and current model onto it, and create the ConfigMaps:
 
@@ -90,11 +91,12 @@ Create the storage, copy the sensor files, station files and current model onto 
 
 Start Mosquitto, the ingest service, the 12 sensors and the API:
 
-    kubectl apply -f k8s/mosquitto.yaml -f k8s/ingest.yaml -f k8s/sensors.yaml -f k8s/api.yaml
+    kubectl apply -f k8s/mosquitto.yaml -f k8s/ingest.yaml -f k8s/sensors.yaml -f k8s/api.yaml -f k8s/hpa.yaml
     kubectl get pods
 
 - Dashboard: `minikube service api --url`
 - Spoof sensors: `./k8s/spoof.sh spoofed 48951` (back with `./k8s/spoof.sh real 48951` or `./k8s/configmaps.sh`)
+- Autoscaling: `./k8s/load_test.sh` sends heavy requests for 3 minutes; watch `kubectl get hpa api -w` go from 2 pods up to 5 and back
 - Retrain once: `kubectl delete job retrain --ignore-not-found && kubectl apply -f k8s/retrain-job.yaml`, then `kubectl logs -f job/retrain`
 
 Stop the cluster with `minikube stop` (data is kept) and start it again with `minikube start`. After every `minikube start`, run the `kubectl config set-context` line again, because it sets the namespace back to default.

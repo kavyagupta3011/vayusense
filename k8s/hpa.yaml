@@ -1,0 +1,29 @@
+# Adds API pods when they are busy and removes them when it is quiet (FR-K4).
+# CPU use is measured against the pod's CPU request (100m in api.yaml).
+# Needs metrics-server: minikube addons enable metrics-server -p vayusense
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+  namespace: vayusense
+  labels:
+    app: api
+    app.kubernetes.io/part-of: vayusense
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleDown:
+      # Wait for 1 minute of low CPU before removing pods (the default is 5 minutes)
+      stabilizationWindowSeconds: 60
