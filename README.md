@@ -122,6 +122,7 @@ Deploy a version by hand (the same playbook Jenkins runs):
 |------|--------------|
 | `vault_secrets` | Logs in to Vault with the AppRole and logs Docker in to Docker Hub |
 | `deploy_k8s` | Applies `k8s/` with the new tag, waits for every rollout, and goes back to the previous tag if one fails |
+| `cleanup` | Removes old image tags (keeps the newest 3 and the deployed one) and Jobs that finished successfully |
 
 `push.yml` needs `VAULT_ROLE_ID` and `VAULT_SECRET_ID` in the environment; Jenkins sets them from its credentials.
 A deploy never resets the `sensor-modes` ConfigMap, so a spoofed sensor stays spoofed.
