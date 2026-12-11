@@ -6,11 +6,16 @@
     fail_msg: "Run with -e image_tag=<tag>, for example the Jenkins build number"
     quiet: true
 
-- name: Namespace, storage and the API autoscaler
+- name: Namespace, storage, the API autoscaler and the retrain CronJob
   kubernetes.core.k8s:
     src: "{{ k8s_dir }}/{{ item }}"
     apply: true
-  loop: [namespace.yaml, storage.yaml, hpa.yaml]
+  loop: [namespace.yaml, storage.yaml, hpa.yaml, retrain-cronjob.yaml]
+
+- name: Jenkins login for the retrain CronJob, from Vault
+  ansible.builtin.include_role:
+    name: vault_secrets
+    tasks_from: jenkins_trigger
 
 - name: Thresholds ConfigMap always follows config/thresholds.json
   kubernetes.core.k8s:

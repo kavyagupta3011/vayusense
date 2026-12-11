@@ -114,8 +114,12 @@ pipeline {
             // Ansible applies k8s/ with the new tag and waits for every rollout (FR-C6, FR-K5).
             // If a rollout fails, the deploy_k8s role puts the previous version back (NFR-R2)
             steps {
-                dir('ansible') {
-                    sh 'ansible-playbook deploy.yml -e image_tag=$TAG'
+                // The Vault login lets Ansible refresh the retrain CronJob's Jenkins login
+                withCredentials([string(credentialsId: 'vault-role-id', variable: 'VAULT_ROLE_ID'),
+                                 string(credentialsId: 'vault-secret-id', variable: 'VAULT_SECRET_ID')]) {
+                    dir('ansible') {
+                        sh 'ansible-playbook deploy.yml -e image_tag=$TAG'
+                    }
                 }
             }
         }
