@@ -26,6 +26,9 @@ pipeline {
         // Docker Hub account the images are pushed to. The login itself comes from credentials
         REGISTRY_USER = 'kavyagupta3011'
         TAG = "${env.BUILD_NUMBER}"
+        // The Jenkins service starts with a non-UTF-8 locale, and Ansible needs UTF-8
+        LANG = 'C.UTF-8'
+        LC_ALL = 'C.UTF-8'
     }
 
     stages {
