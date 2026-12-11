@@ -1,0 +1,24 @@
+# A small helper pod, only used to copy files onto the PVCs (see load_data.sh).
+# It runs as root so it can give the files to user 1000, which the app containers use.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: data-loader
+  namespace: vayusense
+spec:
+  containers:
+    - name: loader
+      image: busybox:1.37
+      command: ["sleep", "3600"]
+      volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: artifacts
+          mountPath: /artifacts
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: vayusense-data
+    - name: artifacts
+      persistentVolumeClaim:
+        claimName: vayusense-artifacts
