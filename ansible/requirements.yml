@@ -1,0 +1,6 @@
+# Ansible collections (installed into /opt/ansible/collections by install.sh)
+collections:
+  - name: kubernetes.core       # apply manifests, wait for rollouts
+    version: 7.0.0
+  - name: community.hashi_vault # read secrets from Vault
+    version: 7.1.0

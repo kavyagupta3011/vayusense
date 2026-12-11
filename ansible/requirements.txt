@@ -1,0 +1,5 @@
+# Python packages for Ansible (installed into /opt/ansible/venv by install.sh)
+# ansible-core 2.17 is the last line that runs on Python 3.10
+ansible-core==2.17.14
+kubernetes==37.0.3
+hvac==2.4.0
