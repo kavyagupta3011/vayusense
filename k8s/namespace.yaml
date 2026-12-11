@@ -1,0 +1,7 @@
+# Everything of VayuSense runs in this namespace (FR-K1)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vayusense
+  labels:
+    app.kubernetes.io/part-of: vayusense
