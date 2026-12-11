@@ -5,6 +5,8 @@ pipeline {
     options {
         // Keep the last 20 builds, never run two builds at once, give up after 30 minutes
         buildDiscarder(logRotator(numToKeepStr: '20'))
+        // Our own Checkout stage gets the code, so skip the automatic one
+        skipDefaultCheckout(true)
         disableConcurrentBuilds()
         timeout(time: 30, unit: 'MINUTES')
     }
