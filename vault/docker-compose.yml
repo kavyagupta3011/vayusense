@@ -1,0 +1,23 @@
+# HashiCorp Vault for VayuSense (secrets live in Vault, not in Jenkins or the repo)
+# Start:  docker compose -f vault/docker-compose.yml up -d
+# After every restart Vault is sealed: docker exec -it vault vault operator unseal
+services:
+  vault:
+    image: hashicorp/vault:2.0.0
+    container_name: vault
+    command: server
+    restart: unless-stopped
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+      SKIP_SETCAP: "true"
+    ports:
+      # Only this laptop can reach Vault
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ./config.hcl:/vault/config/config.hcl:ro
+      - ./policies:/vault/policies:ro
+      - vault-data:/vault/file
+
+volumes:
+  # Secrets are kept here (encrypted), so they survive restarts
+  vault-data:
