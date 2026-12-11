@@ -1,0 +1,57 @@
+# The MQTT broker, reachable inside the cluster as mosquitto:1883 (FR-K2)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  namespace: vayusense
+  labels:
+    app: mosquitto
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mosquitto
+  template:
+    metadata:
+      labels:
+        app: mosquitto
+    spec:
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2
+          command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
+          ports:
+            - containerPort: 1883
+          # Ready once it accepts connections on port 1883
+          readinessProbe:
+            tcpSocket:
+              port: 1883
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 1883
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto
+  namespace: vayusense
+  labels:
+    app: mosquitto
+spec:
+  # ClusterIP: only pods inside the cluster can reach it
+  type: ClusterIP
+  selector:
+    app: mosquitto
+  ports:
+    - port: 1883
+      targetPort: 1883

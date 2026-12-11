@@ -1,0 +1,46 @@
+# Ingest service: saves every MQTT reading to the database on the data PVC (FR-I1)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest
+  namespace: vayusense
+  labels:
+    app: ingest
+    app.kubernetes.io/part-of: vayusense
+spec:
+  replicas: 1
+  # Stop the old pod before starting a new one, so only one pod writes to SQLite
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ingest
+  template:
+    metadata:
+      labels:
+        app: ingest
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: ingest
+          image: kavyagupta3011/vayusense-app:v1
+          imagePullPolicy: IfNotPresent
+          command: ["python", "ingest/ingest.py"]
+          env:
+            - name: MQTT_HOST
+              value: mosquitto
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
