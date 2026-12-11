@@ -1,0 +1,65 @@
+# Keeps the laptop and the cluster tidy after a build.
+# Removes old numbered image tags (never the deployed one), dangling image layers,
+# and Jobs that finished successfully. Failed Jobs stay so their logs can be read.
+- name: Read the API that is running now
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    name: api
+    namespace: "{{ k8s_namespace }}"
+  register: live_api
+
+- name: Remember the deployed tag, so it is never removed
+  ansible.builtin.set_fact:
+    deployed_tag: >-
+      {{ live_api.resources[0].spec.template.spec.containers[0].image.split(':') | last
+         if live_api.resources | length > 0 else '' }}
+
+- name: List the local tags of each image
+  ansible.builtin.command: >-
+    docker images {{ registry_user }}/{{ item }} --format {% raw %}'{{.Tag}}'{% endraw %}
+  loop: "{{ cleanup_images }}"
+  register: tag_lists
+  changed_when: false
+
+- name: Work out which build tags are old
+  ansible.builtin.set_fact:
+    old_tags: "{{ old_tags | default([]) + ([item.item] | product(old) | list) }}"
+  vars:
+    build_tags: "{{ item.stdout_lines | select('match', '^[0-9]+$') | map('int') | sort | list }}"
+    old: "{{ build_tags[:-(keep_tags | int)] | reject('equalto', deployed_tag | int) | list }}"
+  loop: "{{ tag_lists.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Remove old build tags (keeps the newest {{ keep_tags }}, the deployed tag and latest)
+  ansible.builtin.command: docker rmi {{ registry_user }}/{{ item.0 }}:{{ item.1 }}
+  loop: "{{ old_tags | default([]) }}"
+  register: removed
+  changed_when: removed.rc == 0
+  # An image still in use is skipped, not an error
+  failed_when: false
+
+- name: Remove dangling image layers left by rebuilds
+  ansible.builtin.command: docker image prune -f
+  register: prune
+  changed_when: "'Total reclaimed space: 0B' not in prune.stdout"
+
+- name: List the Jobs in the namespace
+  kubernetes.core.k8s_info:
+    api_version: batch/v1
+    kind: Job
+    namespace: "{{ k8s_namespace }}"
+  register: jobs
+
+- name: Delete Jobs that finished successfully
+  kubernetes.core.k8s:
+    state: absent
+    api_version: batch/v1
+    kind: Job
+    name: "{{ item.metadata.name }}"
+    namespace: "{{ k8s_namespace }}"
+    delete_options:
+      propagationPolicy: Background
+  loop: "{{ jobs.resources | selectattr('status.succeeded', 'defined') | selectattr('status.succeeded', 'ge', 1) | list }}"
+  loop_control:
+    label: "{{ item.metadata.name }}"

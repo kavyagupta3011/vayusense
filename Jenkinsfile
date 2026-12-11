@@ -123,6 +123,10 @@ pipeline {
 
     post {
         always {
+            // Remove old image tags and finished Jobs; a failed cleanup never fails the build
+            dir('ansible') {
+                sh 'ansible-playbook cleanup.yml || true'
+            }
             deleteDir()
         }
     }

@@ -1,0 +1,7 @@
+# Removes old image tags and finished Jobs. Jenkins runs it after every build.
+# Usage: cd ansible && ansible-playbook cleanup.yml [-e keep_tags=3]
+- name: Clean up after a build
+  hosts: local
+  gather_facts: false
+  roles:
+    - cleanup
