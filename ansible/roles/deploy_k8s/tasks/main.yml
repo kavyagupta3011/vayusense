@@ -1,0 +1,83 @@
+# Deploys VayuSense with a given image tag (FR-C6, FR-K5).
+# If any rollout fails, everything goes back to the version that was running before (NFR-R2).
+- name: An image tag was given
+  ansible.builtin.assert:
+    that: image_tag is defined and image_tag | string | length > 0
+    fail_msg: "Run with -e image_tag=<tag>, for example the Jenkins build number"
+    quiet: true
+
+- name: Namespace and storage
+  kubernetes.core.k8s:
+    src: "{{ k8s_dir }}/{{ item }}"
+    apply: true
+  loop: [namespace.yaml, storage.yaml]
+
+- name: Thresholds ConfigMap always follows config/thresholds.json
+  kubernetes.core.k8s:
+    apply: true
+    definition: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: thresholds
+        namespace: {{ k8s_namespace }}
+      data:
+        thresholds.json: |
+          {{ lookup('ansible.builtin.file', config_dir ~ '/thresholds.json') | indent(4) }}
+
+# sensor-modes is the live spoof switch (k8s/spoof.sh), so a deploy only creates it
+# when it is missing and never resets a spoofed sensor
+- name: Look for the sensor-modes ConfigMap
+  kubernetes.core.k8s_info:
+    kind: ConfigMap
+    name: sensor-modes
+    namespace: "{{ k8s_namespace }}"
+  register: modes_cm
+
+- name: Create sensor-modes from config/sensor_modes.json if it is missing
+  kubernetes.core.k8s:
+    definition: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: sensor-modes
+        namespace: {{ k8s_namespace }}
+      data:
+        sensor_modes.json: |
+          {{ lookup('ansible.builtin.file', config_dir ~ '/sensor_modes.json') | indent(4) }}
+  when: modes_cm.resources | length == 0
+
+- name: Read the API that is running now
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    name: api
+    namespace: "{{ k8s_namespace }}"
+  register: live_api
+
+- name: Remember its tag and build number, to go back to if this deploy fails
+  ansible.builtin.set_fact:
+    previous_tag: "{{ live_container.image.split(':') | last }}"
+    previous_build: >-
+      {{ live_container.env | default([]) | selectattr('name', 'equalto', 'BUILD_NUMBER')
+         | map(attribute='value') | first | default('manual') }}
+  vars:
+    live_container: "{{ live_api.resources[0].spec.template.spec.containers[0] }}"
+  when: live_api.resources | length > 0
+
+- name: Deploy the new version, or go back to the old one
+  block:
+    - name: Apply the services with tag {{ image_tag }}
+      ansible.builtin.include_tasks: apply.yml
+      vars:
+        deploy_tag: "{{ image_tag }}"
+        deploy_build: "{{ image_tag }}"
+  rescue:
+    - name: Go back to tag {{ previous_tag }}
+      ansible.builtin.include_tasks: apply.yml
+      vars:
+        deploy_tag: "{{ previous_tag }}"
+        deploy_build: "{{ previous_build }}"
+
+    - name: Stop with an error
+      ansible.builtin.fail:
+        msg: "Tag {{ image_tag }} did not roll out; went back to tag {{ previous_tag }}"

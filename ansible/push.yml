@@ -15,6 +15,11 @@
         - name: Push each image with the build tag and latest
           ansible.builtin.command: docker push {{ registry_user }}/{{ item.0 }}:{{ item.1 }}
           loop: "{{ images | product([image_tag, 'latest']) | list }}"
+          register: push_result
+          # Slow Wi-Fi can time out one push; try each image up to 3 times
+          retries: 3
+          delay: 15
+          until: push_result is succeeded
           changed_when: true
       always:
         - name: Log Docker out, so no token stays on disk

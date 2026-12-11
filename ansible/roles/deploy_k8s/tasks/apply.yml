@@ -1,0 +1,15 @@
+# Applies the service files with deploy_tag in place of the :v1 image tag in k8s/,
+# then waits until every Deployment has finished rolling out.
+- name: Apply the service files with tag {{ deploy_tag }}
+  kubernetes.core.k8s:
+    apply: true
+    wait: true
+    wait_timeout: "{{ rollout_timeout }}"
+    definition: "{{ manifest }}"
+  vars:
+    manifest: >-
+      {{ lookup('ansible.builtin.file', k8s_dir ~ '/' ~ item)
+         | replace('vayusense-app:v1', 'vayusense-app:' ~ deploy_tag)
+         | replace('vayusense-sensor:v1', 'vayusense-sensor:' ~ deploy_tag)
+         | replace('value: "manual"', 'value: "' ~ deploy_build ~ '"') }}
+  loop: [mosquitto.yaml, ingest.yaml, sensors.yaml, api.yaml]

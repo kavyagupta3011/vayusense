@@ -31,6 +31,10 @@ spec:
         - name: api
           image: kavyagupta3011/vayusense-app:v1
           imagePullPolicy: IfNotPresent
+          env:
+            # Shown on the dashboard. The Ansible deploy sets it to the Jenkins build number
+            - name: BUILD_NUMBER
+              value: "manual"
           ports:
             - containerPort: 8000
           # Only send traffic to a pod once it has a model loaded (NFR-R4)

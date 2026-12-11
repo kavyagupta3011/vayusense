@@ -111,28 +111,11 @@ pipeline {
         }
 
         stage('Deploy') {
-            // Rolls the new images out to the cluster, one pod at a time (FR-K5, UC-1).
-            // Phase 7 replaces this stage with ansible-playbook ansible/site.yml (FR-C6)
+            // Ansible applies k8s/ with the new tag and waits for every rollout (FR-C6, FR-K5).
+            // If a rollout fails, the deploy_k8s role puts the previous version back (NFR-R2)
             steps {
-                sh '''
-                    NS=vayusense
-                    kubectl -n $NS set env deployment/api BUILD_NUMBER=$TAG
-                    kubectl -n $NS set image deployment/api api=$REGISTRY_USER/vayusense-app:$TAG
-                    kubectl -n $NS set image deployment/ingest ingest=$REGISTRY_USER/vayusense-app:$TAG
-                    kubectl -n $NS set image deployment -l app=sensor sensor=$REGISTRY_USER/vayusense-sensor:$TAG
-
-                    # The build fails if a rollout is not healthy in time
-                    kubectl -n $NS rollout status deployment/api --timeout=10m
-                    kubectl -n $NS rollout status deployment/ingest --timeout=10m
-                    for d in $(kubectl -n $NS get deployment -l app=sensor -o name); do
-                        kubectl -n $NS rollout status $d --timeout=10m
-                    done
-                '''
-            }
-            post {
-                failure {
-                    // Go back to the last working version (NFR-R2)
-                    sh 'kubectl -n vayusense rollout undo deployment/api || true'
+                dir('ansible') {
+                    sh 'ansible-playbook deploy.yml -e image_tag=$TAG'
                 }
             }
         }

@@ -1,0 +1,7 @@
+# Deploys VayuSense to the cluster.
+# Usage: cd ansible && ansible-playbook deploy.yml -e image_tag=<build number>
+- name: Deploy VayuSense to Kubernetes
+  hosts: local
+  gather_facts: false
+  roles:
+    - deploy_k8s
