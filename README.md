@@ -98,3 +98,30 @@ Start Mosquitto, the ingest service, the 12 sensors and the API:
 - Retrain once: `kubectl delete job retrain --ignore-not-found && kubectl apply -f k8s/retrain-job.yaml`, then `kubectl logs -f job/retrain`
 
 Stop the cluster with `minikube stop` (data is kept) and start it again with `minikube start`. After every `minikube start`, run the `kubectl config set-context` line again, because it sets the namespace back to default.
+
+## Deploying with Ansible and Vault
+
+Jenkins deploys through Ansible, and reads the Docker Hub login from Vault.
+
+Install Ansible once for every user on the laptop (my user and jenkins):
+
+    sudo bash ansible/install.sh
+
+Start Vault and unseal it after every restart (details in `vault/README.md`):
+
+    docker compose -f vault/docker-compose.yml up -d
+    docker exec -it vault vault operator unseal
+
+Deploy a version by hand (the same playbook Jenkins runs):
+
+    cd ansible
+    ansible-playbook ping.yml                      # Ansible and the cluster work
+    ansible-playbook deploy.yml -e image_tag=16    # applies k8s/ with tag 16 and waits
+
+| Role | What it does |
+|------|--------------|
+| `vault_secrets` | Logs in to Vault with the AppRole and logs Docker in to Docker Hub |
+| `deploy_k8s` | Applies `k8s/` with the new tag, waits for every rollout, and goes back to the previous tag if one fails |
+
+`push.yml` needs `VAULT_ROLE_ID` and `VAULT_SECRET_ID` in the environment; Jenkins sets them from its credentials.
+A deploy never resets the `sensor-modes` ConfigMap, so a spoofed sensor stays spoofed.
