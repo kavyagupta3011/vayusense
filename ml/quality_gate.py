@@ -45,8 +45,9 @@ if __name__ == "__main__":
     current = current_version()
 
     # Both models are scored on the same recent days, which neither has trained on
-    sensors = trusted_sensors(pd.read_csv(SENSORS_FILE))
-    _, test_rows = split(build_daily(load_readings(sensors), sensors))
+    all_sensors = pd.read_csv(SENSORS_FILE)
+    sensors = trusted_sensors(all_sensors)
+    _, test_rows = split(build_daily(load_readings(sensors), all_sensors))
     new_metrics = evaluate(load_model(new), test_rows)
 
     if current is None or current == new:
