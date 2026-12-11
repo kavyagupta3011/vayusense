@@ -6,11 +6,11 @@
     fail_msg: "Run with -e image_tag=<tag>, for example the Jenkins build number"
     quiet: true
 
-- name: Namespace and storage
+- name: Namespace, storage and the API autoscaler
   kubernetes.core.k8s:
     src: "{{ k8s_dir }}/{{ item }}"
     apply: true
-  loop: [namespace.yaml, storage.yaml]
+  loop: [namespace.yaml, storage.yaml, hpa.yaml]
 
 - name: Thresholds ConfigMap always follows config/thresholds.json
   kubernetes.core.k8s:

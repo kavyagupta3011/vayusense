@@ -8,7 +8,8 @@ metadata:
     app: api
     app.kubernetes.io/part-of: vayusense
 spec:
-  replicas: 2
+  # No replicas here: the HPA in hpa.yaml decides how many pods run (2 to 5),
+  # and a deploy must not reset that number
   # Start a new pod and wait until it is ready before stopping an old one,
   # so no request fails during an update (FR-K5, NFR-R1)
   strategy:
@@ -44,6 +45,8 @@ spec:
               port: 8000
             initialDelaySeconds: 10
             periodSeconds: 10
+            # Under heavy load /health can take more than the default 1 s
+            timeoutSeconds: 5
           # Restart a pod that stops answering
           livenessProbe:
             httpGet:
@@ -51,6 +54,8 @@ spec:
               port: 8000
             initialDelaySeconds: 30
             periodSeconds: 20
+            # Under heavy load /health can take more than the default 1 s
+            timeoutSeconds: 5
             failureThreshold: 3
           # The CPU request is what the HPA will measure against later
           resources:
