@@ -11,6 +11,12 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
+    parameters {
+        // The Retrain CronJob (Phase 8) starts builds with RETRAIN=true (FR-C8)
+        booleanParam(name: 'RETRAIN', defaultValue: false,
+                     description: 'Run the trust gate, training and quality gate before building')
+    }
+
     environment {
         // Docker Hub account the images are pushed to. The login itself comes from credentials
         REGISTRY_USER = 'kavyagupta3011'
@@ -40,6 +46,29 @@ pipeline {
                              && ruff check --no-cache . \
                              && pytest -v -p no:cacheprovider"
                 '''
+            }
+        }
+
+        // Stages 3 to 5 run only when RETRAIN=true. Each one runs as a Job in the cluster,
+        // where the readings and models are. A failed gate fails the build, so nothing is deployed
+        stage('Trust gate') {
+            when { expression { params.RETRAIN } }
+            steps {
+                sh 'bash k8s/run_step.sh trust-gate python ml/trust_gate.py'
+            }
+        }
+
+        stage('Train') {
+            when { expression { params.RETRAIN } }
+            steps {
+                sh 'bash k8s/run_step.sh train python ml/train.py'
+            }
+        }
+
+        stage('Quality gate') {
+            when { expression { params.RETRAIN } }
+            steps {
+                sh 'bash k8s/run_step.sh quality-gate python ml/quality_gate.py'
             }
         }
 
