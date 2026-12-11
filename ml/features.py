@@ -67,7 +67,9 @@ def load_readings(sensors):
 
 
 def build_daily(readings, sensors):
-    # One row per area per day, with the features and tomorrow's station PM2.5 as the target
+    # One row per area per day, with the features and tomorrow's station PM2.5 as the target.
+    # sensors is the full sensor list, so every area gets rows even when none of its
+    # sensors are trusted: the station value is still there (readings hold trusted sensors only)
     data = drop_bad_hours(readings).copy()
     data["pm25"] = (data["pm25_a"] + data["pm25_b"]) / 2
     data["date"] = data["ts"].dt.tz_localize(None).dt.normalize()
@@ -87,8 +89,8 @@ def build_daily(readings, sensors):
     # Same days for every area, so an area with missing sensor data still gets a row
     all_days = pd.date_range(area_days["date"].min(), area_days["date"].max(), name="date")
     frames = []
-    for area, days in area_days.groupby("area"):
-        days = days.set_index("date").reindex(all_days)
+    for area in sorted(station_of):
+        days = area_days[area_days["area"] == area].set_index("date").reindex(all_days)
         days["area"] = area
         station = load_station_days(station_of[area]).reindex(all_days)
         days["station_pm25"] = station.values

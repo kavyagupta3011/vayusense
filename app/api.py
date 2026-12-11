@@ -48,8 +48,10 @@ def get_model():
 
 def latest_rows():
     # Daily features from the trusted sensors
-    sensors = trusted_sensors(pd.read_csv(SENSORS_FILE))
-    daily = build_daily(load_readings(sensors), sensors)
+    all_sensors = pd.read_csv(SENSORS_FILE)
+    sensors = trusted_sensors(all_sensors)
+    # All sensors for the areas, trusted ones for the readings
+    daily = build_daily(load_readings(sensors), all_sensors)
     # The newest day for every area. LightGBM can still predict if some sensor values are missing
     rows = daily[daily["date"] == daily["date"].max()]
     return rows.sort_values("area")

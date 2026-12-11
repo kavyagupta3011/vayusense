@@ -81,6 +81,16 @@ def test_broken_hours_are_dropped_before_averaging(stations):
     assert north["area_pm25"].iloc[0] == 30.0  # only sensor 1 is left
 
 
+def test_area_with_no_trusted_sensors_still_gets_rows(stations):
+    # All west sensors left out: west still has its station value, so it still gets a forecast
+    data = readings()
+    north_only = data[data["sensor_id"].isin([1, 2])]
+    west = build_daily(north_only, SENSORS).query("area == 'west'")
+    assert len(west) == 5
+    assert west["area_pm25"].isna().all()
+    assert west["station_pm25"].iloc[0] == 40.0
+
+
 # Trusted sensors (FR-M3)
 
 def test_untrusted_sensors_are_left_out(tmp_path, monkeypatch):

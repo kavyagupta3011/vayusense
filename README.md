@@ -72,3 +72,29 @@ This starts Mosquitto, the ingest service, the API and all 12 sensors. The image
 Stop everything:
 
     docker compose down
+
+## Running on Kubernetes (Minikube)
+
+Start a cluster just for this project (first time only), then make `vayusense` the default namespace:
+
+    minikube start -p vayusense --driver=docker --cpus=4 --memory=6g --kubernetes-version=v1.35.11
+    minikube profile vayusense
+    kubectl apply -f k8s/namespace.yaml
+    kubectl config set-context --current --namespace=vayusense
+
+Create the storage, copy the sensor files, station files and current model onto it, and create the ConfigMaps:
+
+    kubectl apply -f k8s/storage.yaml
+    ./k8s/load_data.sh
+    ./k8s/configmaps.sh
+
+Start Mosquitto, the ingest service, the 12 sensors and the API:
+
+    kubectl apply -f k8s/mosquitto.yaml -f k8s/ingest.yaml -f k8s/sensors.yaml -f k8s/api.yaml
+    kubectl get pods
+
+- Dashboard: `minikube service api --url`
+- Spoof sensors: `./k8s/spoof.sh spoofed 48951` (back with `./k8s/spoof.sh real 48951` or `./k8s/configmaps.sh`)
+- Retrain once: `kubectl delete job retrain --ignore-not-found && kubectl apply -f k8s/retrain-job.yaml`, then `kubectl logs -f job/retrain`
+
+Stop the cluster with `minikube stop` (data is kept) and start it again with `minikube start`. After every `minikube start`, run the `kubectl config set-context` line again, because it sets the namespace back to default.

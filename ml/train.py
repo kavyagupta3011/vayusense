@@ -73,9 +73,10 @@ def train(train_rows):
 
 
 if __name__ == "__main__":
-    sensors = trusted_sensors(pd.read_csv(SENSORS_FILE))
+    all_sensors = pd.read_csv(SENSORS_FILE)
+    sensors = trusted_sensors(all_sensors)
     readings = load_readings(sensors)
-    daily = build_daily(readings, sensors)
+    daily = build_daily(readings, all_sensors)
     train_rows, test_rows = split(daily)
     log("training_started", sensors=len(sensors), train_days=len(train_rows), test_days=len(test_rows),
         test_from=test_rows["date"].min(), test_to=test_rows["date"].max())

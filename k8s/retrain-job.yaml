@@ -1,0 +1,58 @@
+# Runs the retraining steps once in the cluster: trust gate, training, quality gate.
+# Run again with: kubectl delete job retrain --ignore-not-found && kubectl apply -f k8s/retrain-job.yaml
+# (Phase 8 adds the CronJob that starts retraining on a schedule.)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: retrain
+  namespace: vayusense
+  labels:
+    app: retrain
+    app.kubernetes.io/part-of: vayusense
+spec:
+  # Do not retry: a failed trust or quality gate is a real answer, not a glitch
+  backoffLimit: 0
+  # Remove the finished Job after an hour
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: retrain
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: retrain
+          image: kavyagupta3011/vayusense-ml:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            # Thresholds come from the ConfigMap, not the image (FR-T9)
+            - name: THRESHOLDS_FILE
+              value: /config/thresholds.json
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: artifacts
+              mountPath: /artifacts
+            - name: thresholds
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1536Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vayusense-data
+        - name: artifacts
+          persistentVolumeClaim:
+            claimName: vayusense-artifacts
+        - name: thresholds
+          configMap:
+            name: thresholds
