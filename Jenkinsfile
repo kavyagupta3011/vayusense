@@ -17,6 +17,11 @@ pipeline {
                      description: 'Run the trust gate, training and quality gate before building')
     }
 
+    triggers {
+        // Start a build when GitHub sends a push webhook (FR-C1)
+        githubPush()
+    }
+
     environment {
         // Docker Hub account the images are pushed to. The login itself comes from credentials
         REGISTRY_USER = 'kavyagupta3011'
