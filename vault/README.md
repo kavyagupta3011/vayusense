@@ -18,6 +18,7 @@ The unseal key and root token are never stored in this repo.
 | Path | Keys | Who can read |
 |------|------|--------------|
 | `secret/vayusense/dockerhub` | `username`, `token` | root, `jenkins` policy |
+| `secret/vayusense/jenkins-trigger` | `user`, `token` | root, `jenkins` policy |
 
 ## Jenkins login (AppRole)
 
@@ -26,13 +27,11 @@ The unseal key and root token are never stored in this repo.
 
 ## Root token
 
-The first root token was revoked after setup. When admin access is needed again,
-make a new one with the unseal key, and revoke it when done:
+The root token is kept outside the repo (in `~/vault-keys.txt`, mode 600), next to the unseal key.
+Do not revoke it: since Vault 2.0, `operator generate-root` also needs a valid token,
+so revoking the only root token locks admin access out for good.
 
 ```bash
-docker exec -it vault vault operator generate-root -init     # prints a Nonce and an OTP
-docker exec -it vault vault operator generate-root           # paste the unseal key; prints an Encoded Token
-docker exec -it vault vault operator generate-root -decode=<Encoded Token> -otp=<OTP>
-docker exec -it vault vault login                            # paste the new token
-docker exec vault vault token revoke -self                   # when finished
+docker exec -it vault vault login        # paste the root token, then run admin commands
+docker exec vault sh -c 'rm -f ~/.vault-token'   # log the CLI out again when finished
 ```

@@ -97,6 +97,7 @@ Start Mosquitto, the ingest service, the 12 sensors and the API:
 - Dashboard: `minikube service api --url`
 - Spoof sensors: `./k8s/spoof.sh spoofed 48951` (back with `./k8s/spoof.sh real 48951` or `./k8s/configmaps.sh`)
 - Autoscaling: `./k8s/load_test.sh` sends heavy requests for 3 minutes; watch `kubectl get hpa api -w` go from 2 pods up to 5 and back
+- Daily retrain: the `retrain` CronJob starts the Jenkins job with RETRAIN=true at 02:30. Start it now with `kubectl create job --from=cronjob/retrain retrain-now`
 - Retrain once: `kubectl delete job retrain --ignore-not-found && kubectl apply -f k8s/retrain-job.yaml`, then `kubectl logs -f job/retrain`
 
 Stop the cluster with `minikube stop` (data is kept) and start it again with `minikube start`. After every `minikube start`, run the `kubectl config set-context` line again, because it sets the namespace back to default.
@@ -122,7 +123,7 @@ Deploy a version by hand (the same playbook Jenkins runs):
 
 | Role | What it does |
 |------|--------------|
-| `vault_secrets` | Logs in to Vault with the AppRole and logs Docker in to Docker Hub |
+| `vault_secrets` | Logs in to Vault with the AppRole; logs Docker in to Docker Hub, and fills the `jenkins-trigger` Secret for the retrain CronJob |
 | `deploy_k8s` | Applies `k8s/` with the new tag, waits for every rollout, and goes back to the previous tag if one fails |
 | `cleanup` | Removes old image tags (keeps the newest 3 and the deployed one) and Jobs that finished successfully |
 

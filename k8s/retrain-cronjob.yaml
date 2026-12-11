@@ -1,0 +1,63 @@
+# Starts the Jenkins job with RETRAIN=true once a day (FR-C8).
+# Jenkins then runs the trust gate, training and quality gate, and only deploys a model that passes.
+# The retrain-bot login comes from the jenkins-trigger Secret, which Ansible fills from Vault.
+# Run it now: kubectl create job --from=cronjob/retrain retrain-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: retrain
+  namespace: vayusense
+  labels:
+    app: retrain
+    app.kubernetes.io/part-of: vayusense
+spec:
+  schedule: "30 2 * * *"      # 02:30 every night
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid   # never start a second one while one is running
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: retrain
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+          containers:
+            - name: trigger
+              image: curlimages/curl:8.11.1
+              env:
+                # Jenkins runs on the laptop; this name points at it from inside Minikube
+                - name: JENKINS_URL
+                  value: http://host.minikube.internal:8080
+                - name: JENKINS_JOB
+                  value: vayusense
+                - name: JENKINS_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: jenkins-trigger
+                      key: user
+                - name: JENKINS_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: jenkins-trigger
+                      key: token
+              command:
+                - sh
+                - -c
+                - >-
+                  curl -fsS -X POST -u "$JENKINS_USER:$JENKINS_TOKEN"
+                  "$JENKINS_URL/job/$JENKINS_JOB/buildWithParameters?RETRAIN=true"
+                  -o /dev/null -w "Jenkins answered HTTP %{http_code}\n"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 32Mi

@@ -1,0 +1,35 @@
+# Copies the retrain-bot Jenkins login from Vault into the jenkins-trigger Secret,
+# which the retrain CronJob uses (FR-C8). Skipped on a deploy by hand, where no
+# AppRole login is set; the Secret then stays as it is.
+- name: Read the Jenkins trigger login from Vault
+  community.hashi_vault.vault_kv2_get:
+    url: "{{ vault_url }}"
+    auth_method: approle
+    role_id: "{{ vault_role_id }}"
+    secret_id: "{{ vault_secret_id }}"
+    engine_mount_point: "{{ vault_mount }}"
+    path: "{{ vault_jenkins_path }}"
+  register: jenkins_trigger
+  no_log: true
+  when: vault_role_id | length > 0
+
+- name: Put it in the jenkins-trigger Secret
+  kubernetes.core.k8s:
+    apply: true
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: jenkins-trigger
+        namespace: "{{ k8s_namespace }}"
+      type: Opaque
+      stringData:
+        user: "{{ jenkins_trigger.secret.user }}"
+        token: "{{ jenkins_trigger.secret.token }}"
+  no_log: true
+  when: vault_role_id | length > 0
+
+- name: No Vault login set, so the jenkins-trigger Secret is left as it is
+  ansible.builtin.debug:
+    msg: "Set VAULT_ROLE_ID and VAULT_SECRET_ID to refresh it (Jenkins does this)"
+  when: vault_role_id | length == 0

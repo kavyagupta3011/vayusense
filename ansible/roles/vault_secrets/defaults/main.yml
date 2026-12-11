@@ -5,3 +5,4 @@ vault_dockerhub_path: vayusense/dockerhub
 # The AppRole login comes from the environment (Jenkins puts it there)
 vault_role_id: "{{ lookup('ansible.builtin.env', 'VAULT_ROLE_ID') }}"
 vault_secret_id: "{{ lookup('ansible.builtin.env', 'VAULT_SECRET_ID') }}"
+vault_jenkins_path: vayusense/jenkins-trigger
