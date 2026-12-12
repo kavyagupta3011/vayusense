@@ -131,6 +131,28 @@ pipeline {
             dir('ansible') {
                 sh 'ansible-playbook cleanup.yml || true'
             }
+        }
+        // Email on a failed build and on the first good build after a failure (FR-C9).
+        // The address list lives in Jenkins (Default Recipients), not in the repo
+        failure {
+            emailext(
+                to: '$DEFAULT_RECIPIENTS',
+                subject: "VayuSense build #${env.BUILD_NUMBER} FAILED",
+                body: "Build #${env.BUILD_NUMBER} failed (RETRAIN=${params.RETRAIN}).\n" +
+                      "A failed gate or deploy leaves the last good version running.\n\n" +
+                      "Console: ${env.BUILD_URL}console",
+                attachLog: true, compressLog: true
+            )
+        }
+        fixed {
+            emailext(
+                to: '$DEFAULT_RECIPIENTS',
+                subject: "VayuSense build #${env.BUILD_NUMBER} is back to normal",
+                body: "Build #${env.BUILD_NUMBER} passed after a failure.\n\n${env.BUILD_URL}"
+            )
+        }
+        cleanup {
+            // Runs last, after the emails
             deleteDir()
         }
     }
