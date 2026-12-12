@@ -1,4 +1,4 @@
-# Forecast API and dashboard: 2 pods behind a NodePort Service
+# Forecast API and dashboard: 2 to 5 pods (see hpa.yaml) behind a NodePort Service
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,6 +7,9 @@ metadata:
   labels:
     app: api
     app.kubernetes.io/part-of: vayusense
+  annotations:
+    # Shown by kubectl rollout history; the Ansible deploy puts in the build number
+    kubernetes.io/change-cause: "build manual"
 spec:
   # No replicas here: the HPA in hpa.yaml decides how many pods run (2 to 5),
   # and a deploy must not reset that number
