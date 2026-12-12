@@ -100,6 +100,17 @@ Start Mosquitto, the ingest service, the 12 sensors and the API:
 - Daily retrain: the `retrain` CronJob starts the Jenkins job with RETRAIN=true at 02:30. Start it now with `kubectl create job --from=cronjob/retrain retrain-now`
 - Retrain once: `kubectl delete job retrain --ignore-not-found && kubectl apply -f k8s/retrain-job.yaml`, then `kubectl logs -f job/retrain`
 
+### Rollout and rollback demo
+
+`./k8s/watch_health.sh` checks `/health` once a second; Ctrl+C prints how many answers were 200 and how many failed.
+Keep it running in a second terminal during each demo:
+
+1. Normal rollout: start a Jenkins build. The API pods are replaced one at a time; every answer stays 200.
+2. Automatic rollback: `cd ansible && ansible-playbook deploy.yml -e image_tag=broken -e rollout_timeout=90`.
+   The new pods cannot start, Ansible puts the previous tag back, and the old API pods keep answering.
+3. Manual rollback: `kubectl rollout history deployment/api` lists the builds; `kubectl rollout undo deployment/api` goes back one.
+   Afterwards deploy the current build again with Ansible, so the cluster matches Jenkins.
+
 Stop the cluster with `minikube stop` (data is kept) and start it again with `minikube start`. After every `minikube start`, run the `kubectl config set-context` line again, because it sets the namespace back to default.
 
 ## Deploying with Ansible and Vault
