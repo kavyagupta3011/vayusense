@@ -26,6 +26,22 @@
   kubernetes.core.k8s:
     src: "{{ k8s_dir }}/filebeat.yaml"
     apply: true
+  register: filebeat_apply
+
+# Filebeat reads its settings only when it starts, so restart it when they change
+- name: Restart Filebeat if its settings changed
+  kubernetes.core.k8s:
+    state: patched
+    kind: DaemonSet
+    name: filebeat
+    namespace: "{{ k8s_namespace }}"
+    definition:
+      spec:
+        template:
+          metadata:
+            annotations:
+              kubectl.kubernetes.io/restartedAt: "{{ now(utc=true).isoformat() }}"
+  when: filebeat_apply.changed
 
 - name: Thresholds ConfigMap always follows config/thresholds.json
   kubernetes.core.k8s:
