@@ -153,7 +153,8 @@ the `setup_elk` role passes them to the containers, so they are never written to
     ansible-playbook elk.yml                     # starts ELK, creates the filebeat_writer user
     unset VAULT_TOKEN
 
-- Kibana: http://localhost:5601, user `elastic`
+- Kibana: http://localhost:5601, user `elastic`. The dashboard **VayuSense overview** (`elk/kibana/dashboard.ndjson`) is loaded by `setup_elk`;
+  after changing it in Kibana, export it again (Saved Objects → Export, with related objects) over that file
   (password: `docker exec vault vault kv get -field=elastic_password secret/vayusense/elk` while logged in to Vault)
 - Elasticsearch listens on 127.0.0.1:9200 and on the laptop's Minikube address, never on Wi-Fi
 - `filebeat_writer` has the `vayusense_log_writer` role: it can only write to `filebeat-*` indices
