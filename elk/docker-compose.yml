@@ -1,0 +1,49 @@
+# Elasticsearch and Kibana for VayuSense logs (FR-M1).
+# Start it with the setup_elk Ansible role, which passes the passwords from Vault:
+#   cd ansible && ansible-playbook elk.yml
+# Security is on: every request needs a login. Ports are open only on this laptop
+# (127.0.0.1) and on the Minikube network, so Filebeat in the cluster can send logs.
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELK_VERSION:-9.5.7}
+    container_name: elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "true"
+      # No TLS: traffic never leaves this laptop
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?run through ansible-playbook elk.yml}
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    ports:
+      - "127.0.0.1:9200:9200"
+      - "${MINIKUBE_GATEWAY:?run through ansible-playbook elk.yml}:9200:9200"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    mem_limit: 2g
+    healthcheck:
+      # Healthy once the cluster is at least yellow (all data available)
+      test: ["CMD-SHELL", "curl -sf -u elastic:$${ELASTIC_PASSWORD} 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELK_VERSION:-9.5.7}
+    container_name: kibana
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?run through ansible-playbook elk.yml}
+    ports:
+      - "127.0.0.1:5601:5601"
+    mem_limit: 1g
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+volumes:
+  # Logs are kept here between restarts
+  es-data:

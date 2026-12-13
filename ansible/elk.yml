@@ -1,0 +1,7 @@
+# Starts Elasticsearch and Kibana and creates the Filebeat writer user.
+# Usage: cd ansible && read -s VAULT_TOKEN && export VAULT_TOKEN && ansible-playbook elk.yml
+- name: Set up ELK for VayuSense logs
+  hosts: local
+  gather_facts: false
+  roles:
+    - setup_elk

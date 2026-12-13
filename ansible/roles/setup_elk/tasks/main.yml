@@ -1,0 +1,101 @@
+# Starts Elasticsearch and Kibana with passwords from Vault, then creates the
+# least-privilege user Filebeat writes with (FR-M1). Passwords never touch the disk.
+- name: A Vault token is set
+  ansible.builtin.assert:
+    that: vault_token | length > 0
+    fail_msg: "Log in first: read -s VAULT_TOKEN && export VAULT_TOKEN (the root token)"
+    quiet: true
+
+- name: Read the ELK passwords from Vault
+  community.hashi_vault.vault_kv2_get:
+    url: "{{ vault_url }}"
+    auth_method: token
+    token: "{{ vault_token }}"
+    engine_mount_point: "{{ vault_mount }}"
+    path: "{{ item }}"
+  loop: ["{{ vault_elk_path }}", "{{ vault_filebeat_path }}"]
+  register: elk_secrets
+  no_log: true
+
+- name: Keep the passwords for the next tasks
+  ansible.builtin.set_fact:
+    elastic_password: "{{ elk_secrets.results[0].secret.elastic_password }}"
+    kibana_password: "{{ elk_secrets.results[0].secret.kibana_password }}"
+    filebeat_password: "{{ elk_secrets.results[1].secret.password }}"
+  no_log: true
+
+- name: Find this laptop's address on the Minikube network
+  ansible.builtin.command: >-
+    docker network inspect {{ minikube_network }}
+    --format {% raw %}'{{ (index .IPAM.Config 0).Gateway }}'{% endraw %}
+  register: gateway
+  changed_when: false
+
+- name: Start Elasticsearch and Kibana
+  ansible.builtin.command:
+    cmd: docker compose -f {{ elk_dir }}/docker-compose.yml up -d --wait
+  environment:
+    ELASTIC_PASSWORD: "{{ elastic_password }}"
+    KIBANA_PASSWORD: "{{ kibana_password }}"
+    MINIKUBE_GATEWAY: "{{ gateway.stdout }}"
+  register: compose_up
+  changed_when: "'Started' in compose_up.stderr or 'Created' in compose_up.stderr"
+  no_log: true
+
+- name: Set the password Kibana logs in with
+  ansible.builtin.uri:
+    url: "{{ es_url }}/_security/user/kibana_system/_password"
+    method: POST
+    user: elastic
+    password: "{{ elastic_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      password: "{{ kibana_password }}"
+  no_log: true
+
+- name: Role that may only write Filebeat logs
+  ansible.builtin.uri:
+    url: "{{ es_url }}/_security/role/vayusense_log_writer"
+    method: PUT
+    user: elastic
+    password: "{{ elastic_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      cluster: [monitor, read_ilm, read_pipeline, manage_index_templates, manage_ilm, manage_ingest_pipelines]
+      indices:
+        - names: ["filebeat-*"]
+          privileges: [create_doc, auto_configure, view_index_metadata, manage]
+  no_log: true
+
+- name: User Filebeat writes with
+  ansible.builtin.uri:
+    url: "{{ es_url }}/_security/user/filebeat_writer"
+    method: PUT
+    user: elastic
+    password: "{{ elastic_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      password: "{{ filebeat_password }}"
+      roles: [vayusense_log_writer]
+      full_name: VayuSense Filebeat
+  no_log: true
+
+- name: Wait until Kibana is ready
+  ansible.builtin.uri:
+    url: "{{ kibana_url }}/api/status"
+    user: elastic
+    password: "{{ elastic_password }}"
+    force_basic_auth: true
+    status_code: 200
+  register: kibana_status
+  until: kibana_status.status == 200
+  retries: 30
+  delay: 10
+  no_log: true
+
+- name: ELK is ready
+  ansible.builtin.debug:
+    msg: "Kibana: http://localhost:5601 (user elastic). Elasticsearch also listens on {{ gateway.stdout }}:9200 for Filebeat."
