@@ -157,3 +157,5 @@ the `setup_elk` role passes them to the containers, so they are never written to
   (password: `docker exec vault vault kv get -field=elastic_password secret/vayusense/elk` while logged in to Vault)
 - Elasticsearch listens on 127.0.0.1:9200 and on the laptop's Minikube address, never on Wi-Fi
 - `filebeat_writer` has the `vayusense_log_writer` role: it can only write to `filebeat-*` indices
+- Filebeat (`k8s/filebeat.yaml`) runs as a DaemonSet and sends every vayusense pod's log to Elasticsearch.
+  Our JSON log fields are under `vayu.*` (for example `vayu.event`, `vayu.sensor_id`); in Kibana use the data view `filebeat-*`

@@ -17,6 +17,16 @@
     name: vault_secrets
     tasks_from: jenkins_trigger
 
+- name: Elasticsearch login for Filebeat, from Vault
+  ansible.builtin.include_role:
+    name: vault_secrets
+    tasks_from: filebeat
+
+- name: Filebeat, which sends every pod's logs to Elasticsearch
+  kubernetes.core.k8s:
+    src: "{{ k8s_dir }}/filebeat.yaml"
+    apply: true
+
 - name: Thresholds ConfigMap always follows config/thresholds.json
   kubernetes.core.k8s:
     apply: true
