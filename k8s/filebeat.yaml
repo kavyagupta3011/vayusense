@@ -67,6 +67,17 @@ data:
               target: vayu
               max_depth: 2
               add_error_key: false
+          # The API logs the HTTP status as a number, but the trust gate logs a sensor's
+          # status as text ("trusted"). One field cannot be both in Elasticsearch,
+          # so the API's one becomes vayu.status_code
+          - rename:
+              when:
+                equals:
+                  vayu.event: request
+              fields:
+                - from: vayu.status
+                  to: vayu.status_code
+              ignore_missing: true
 
     output.elasticsearch:
       # The laptop, seen from inside Minikube

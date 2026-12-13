@@ -96,6 +96,24 @@
   delay: 10
   no_log: true
 
+# The dashboard and its data view are kept in the repo (FR-M3); overwrite keeps it in step
+- name: Load the VayuSense dashboard into Kibana
+  ansible.builtin.uri:
+    url: "{{ kibana_url }}/api/saved_objects/_import?overwrite=true"
+    method: POST
+    user: elastic
+    password: "{{ elastic_password }}"
+    force_basic_auth: true
+    headers:
+      kbn-xsrf: "true"
+    body_format: form-multipart
+    body:
+      file:
+        filename: "{{ elk_dir }}/kibana/dashboard.ndjson"
+        mime_type: application/ndjson
+  register: dashboard_import
+  failed_when: not (dashboard_import.json.success | default(false))
+
 - name: ELK is ready
   ansible.builtin.debug:
-    msg: "Kibana: http://localhost:5601 (user elastic). Elasticsearch also listens on {{ gateway.stdout }}:9200 for Filebeat."
+    msg: "Kibana: http://localhost:5601 (user elastic), dashboard 'VayuSense overview' loaded ({{ dashboard_import.json.successCount }} objects). Elasticsearch also listens on {{ gateway.stdout }}:9200 for Filebeat."
