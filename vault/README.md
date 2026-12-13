@@ -1,7 +1,7 @@
 # Vault
 
 Vault keeps the Docker Hub login for VayuSense. Jenkins reads it with an AppRole
-that can only read `secret/vayusense/dockerhub`.
+that can only read the secrets listed below (see `policies/jenkins.hcl`).
 
 ## Everyday use
 
@@ -19,6 +19,8 @@ The unseal key and root token are never stored in this repo.
 |------|------|--------------|
 | `secret/vayusense/dockerhub` | `username`, `token` | root, `jenkins` policy |
 | `secret/vayusense/jenkins-trigger` | `user`, `token` | root, `jenkins` policy |
+| `secret/vayusense/elk` | `elastic_password`, `kibana_password` | root only |
+| `secret/vayusense/filebeat` | `password` | root, `jenkins` policy |
 
 ## Jenkins login (AppRole)
 

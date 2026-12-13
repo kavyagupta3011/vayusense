@@ -136,7 +136,24 @@ Deploy a version by hand (the same playbook Jenkins runs):
 |------|--------------|
 | `vault_secrets` | Logs in to Vault with the AppRole; logs Docker in to Docker Hub, and fills the `jenkins-trigger` Secret for the retrain CronJob |
 | `deploy_k8s` | Applies `k8s/` with the new tag, waits for every rollout, and goes back to the previous tag if one fails |
+| `setup_elk` | Starts Elasticsearch and Kibana with passwords from Vault and creates the Filebeat writer user |
 | `cleanup` | Removes old image tags (keeps the newest 3 and the deployed one) and Jobs that finished successfully |
 
 `push.yml` needs `VAULT_ROLE_ID` and `VAULT_SECRET_ID` in the environment; Jenkins sets them from its credentials.
 A deploy never resets the `sensor-modes` ConfigMap, so a spoofed sensor stays spoofed.
+
+## Logs with ELK
+
+Elasticsearch and Kibana run in Docker on the laptop (`elk/docker-compose.yml`), with security on.
+Their passwords are made inside Vault (`secret/vayusense/elk` and `secret/vayusense/filebeat`) and
+the `setup_elk` role passes them to the containers, so they are never written to a file.
+
+    cd ansible
+    read -s VAULT_TOKEN && export VAULT_TOKEN    # the Vault root token
+    ansible-playbook elk.yml                     # starts ELK, creates the filebeat_writer user
+    unset VAULT_TOKEN
+
+- Kibana: http://localhost:5601, user `elastic`
+  (password: `docker exec vault vault kv get -field=elastic_password secret/vayusense/elk` while logged in to Vault)
+- Elasticsearch listens on 127.0.0.1:9200 and on the laptop's Minikube address, never on Wi-Fi
+- `filebeat_writer` has the `vayusense_log_writer` role: it can only write to `filebeat-*` indices
