@@ -1,0 +1,30 @@
+# Copies the filebeat_writer password from Vault into the filebeat-es Secret,
+# which the Filebeat DaemonSet logs in to Elasticsearch with (FR-M2).
+# Skipped on a deploy by hand, where no AppRole login is set.
+- name: Read the Filebeat writer password from Vault
+  community.hashi_vault.vault_kv2_get:
+    url: "{{ vault_url }}"
+    auth_method: approle
+    role_id: "{{ vault_role_id }}"
+    secret_id: "{{ vault_secret_id }}"
+    engine_mount_point: "{{ vault_mount }}"
+    path: "{{ vault_filebeat_path }}"
+  register: filebeat_secret
+  no_log: true
+  when: vault_role_id | length > 0
+
+- name: Put it in the filebeat-es Secret
+  kubernetes.core.k8s:
+    apply: true
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: filebeat-es
+        namespace: "{{ k8s_namespace }}"
+      type: Opaque
+      stringData:
+        username: filebeat_writer
+        password: "{{ filebeat_secret.secret.password }}"
+  no_log: true
+  when: vault_role_id | length > 0

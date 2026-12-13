@@ -1,0 +1,152 @@
+# Filebeat: one pod per node that reads the log files of every vayusense pod,
+# unpacks our JSON log lines into vayu.* fields, adds the pod's Kubernetes details,
+# and sends them to Elasticsearch on the laptop (FR-M2).
+# The login comes from the filebeat-es Secret, which Ansible fills from Vault.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: filebeat
+  namespace: vayusense
+---
+# Read-only: Filebeat looks up pod names and labels, nothing more
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: vayusense-filebeat
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces, nodes]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vayusense-filebeat
+subjects:
+  - kind: ServiceAccount
+    name: filebeat
+    namespace: vayusense
+roleRef:
+  kind: ClusterRole
+  name: vayusense-filebeat
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: filebeat-config
+  namespace: vayusense
+data:
+  filebeat.yml: |
+    filebeat.inputs:
+      - type: filestream
+        id: vayusense-pods
+        # Only pods in the vayusense namespace, and not Filebeat itself
+        paths:
+          - /var/log/containers/*_vayusense_*.log
+        prospector.scanner.exclude_files: ['/filebeat-[a-z0-9]+_vayusense_']
+        prospector.scanner.symlinks: true
+        parsers:
+          - container: ~
+        processors:
+          - add_kubernetes_metadata:
+              host: ${NODE_NAME}
+              matchers:
+                - logs_path:
+                    logs_path: /var/log/containers/
+          # Our services log JSON lines; their fields go under vayu.*
+          # (not the top level, where "event" would clash with Elastic's own event field)
+          - decode_json_fields:
+              fields: [message]
+              target: vayu
+              max_depth: 2
+              add_error_key: false
+
+    output.elasticsearch:
+      # The laptop, seen from inside Minikube
+      hosts: ["http://host.minikube.internal:9200"]
+      username: ${ES_USERNAME}
+      password: ${ES_PASSWORD}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: filebeat
+  namespace: vayusense
+  labels:
+    app: filebeat
+    app.kubernetes.io/part-of: vayusense
+spec:
+  selector:
+    matchLabels:
+      app: filebeat
+  template:
+    metadata:
+      labels:
+        app: filebeat
+    spec:
+      serviceAccountName: filebeat
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: filebeat
+          image: docker.elastic.co/beats/filebeat:9.5.7
+          args: ["-c", "/etc/filebeat.yml", "-e"]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: ES_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: filebeat-es
+                  key: username
+            - name: ES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: filebeat-es
+                  key: password
+          # Root is needed to read the node's log files; the mounts are read-only
+          securityContext:
+            runAsUser: 0
+          resources:
+            requests:
+              cpu: 50m
+              memory: 100Mi
+            limits:
+              memory: 300Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/filebeat.yml
+              subPath: filebeat.yml
+              readOnly: true
+            - name: data
+              mountPath: /usr/share/filebeat/data
+            - name: varlogcontainers
+              mountPath: /var/log/containers
+              readOnly: true
+            - name: varlogpods
+              mountPath: /var/log/pods
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: filebeat-config
+            defaultMode: 0600
+        # Remembers how far each file was read, so a restart does not send logs twice
+        - name: data
+          hostPath:
+            path: /var/lib/filebeat-data
+            type: DirectoryOrCreate
+        - name: varlogcontainers
+          hostPath:
+            path: /var/log/containers
+        - name: varlogpods
+          hostPath:
+            path: /var/log/pods
