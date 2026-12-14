@@ -1,8 +1,7 @@
 # Where Vault is and where the ELK passwords are kept
 vault_url: http://127.0.0.1:8200
 vault_mount: secret
-vault_elk_path: vayusense/elk            # elastic and kibana_system (admin only)
-vault_filebeat_path: vayusense/filebeat  # Filebeat writer (Jenkins can read it)
+vault_elk_path: vayusense/elk   # elastic, kibana_system and logstash_writer (admin only)
 # Run by hand with VAULT_TOKEN (the root token); Jenkins uses the AppRole
 vault_token: "{{ lookup('ansible.builtin.env', 'VAULT_TOKEN') }}"
 elk_dir: "{{ playbook_dir }}/../elk"

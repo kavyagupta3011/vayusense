@@ -1,5 +1,5 @@
-# Starts Elasticsearch and Kibana with passwords from Vault, then creates the
-# least-privilege user Filebeat writes with (FR-M1). Passwords never touch the disk.
+# Starts Elasticsearch, Logstash and Kibana with passwords from Vault, then creates the
+# least-privilege user Logstash writes with (FR-L1, FR-L2). Passwords never touch the disk.
 - name: A Vault token is set
   ansible.builtin.assert:
     that: vault_token | length > 0
@@ -12,16 +12,15 @@
     auth_method: token
     token: "{{ vault_token }}"
     engine_mount_point: "{{ vault_mount }}"
-    path: "{{ item }}"
-  loop: ["{{ vault_elk_path }}", "{{ vault_filebeat_path }}"]
+    path: "{{ vault_elk_path }}"
   register: elk_secrets
   no_log: true
 
 - name: Keep the passwords for the next tasks
   ansible.builtin.set_fact:
-    elastic_password: "{{ elk_secrets.results[0].secret.elastic_password }}"
-    kibana_password: "{{ elk_secrets.results[0].secret.kibana_password }}"
-    filebeat_password: "{{ elk_secrets.results[1].secret.password }}"
+    elastic_password: "{{ elk_secrets.secret.elastic_password }}"
+    kibana_password: "{{ elk_secrets.secret.kibana_password }}"
+    logstash_password: "{{ elk_secrets.secret.logstash_password }}"
   no_log: true
 
 - name: Find this laptop's address on the Minikube network
@@ -31,12 +30,13 @@
   register: gateway
   changed_when: false
 
-- name: Start Elasticsearch and Kibana
+- name: Start Elasticsearch, Logstash and Kibana
   ansible.builtin.command:
     cmd: docker compose -f {{ elk_dir }}/docker-compose.yml up -d --wait
   environment:
     ELASTIC_PASSWORD: "{{ elastic_password }}"
     KIBANA_PASSWORD: "{{ kibana_password }}"
+    LOGSTASH_PASSWORD: "{{ logstash_password }}"
     MINIKUBE_GATEWAY: "{{ gateway.stdout }}"
   register: compose_up
   changed_when: "'Started' in compose_up.stderr or 'Created' in compose_up.stderr"
@@ -54,7 +54,7 @@
       password: "{{ kibana_password }}"
   no_log: true
 
-- name: Role that may only write Filebeat logs
+- name: Role that may only write the VayuSense logs
   ansible.builtin.uri:
     url: "{{ es_url }}/_security/role/vayusense_log_writer"
     method: PUT
@@ -63,25 +63,42 @@
     force_basic_auth: true
     body_format: json
     body:
-      cluster: [monitor, read_ilm, read_pipeline, manage_index_templates, manage_ilm, manage_ingest_pipelines]
+      cluster: [monitor]
       indices:
         - names: ["filebeat-*"]
-          privileges: [create_doc, auto_configure, view_index_metadata, manage]
+          privileges: [create_doc, auto_configure, view_index_metadata]
   no_log: true
 
-- name: User Filebeat writes with
+- name: User Logstash writes with
   ansible.builtin.uri:
-    url: "{{ es_url }}/_security/user/filebeat_writer"
+    url: "{{ es_url }}/_security/user/logstash_writer"
     method: PUT
     user: elastic
     password: "{{ elastic_password }}"
     force_basic_auth: true
     body_format: json
     body:
-      password: "{{ filebeat_password }}"
+      password: "{{ logstash_password }}"
       roles: [vayusense_log_writer]
-      full_name: VayuSense Filebeat
+      full_name: VayuSense Logstash
   no_log: true
+
+# Filebeat used to write directly; now only Logstash may write
+- name: Remove the old filebeat_writer user
+  ansible.builtin.uri:
+    url: "{{ es_url }}/_security/user/filebeat_writer"
+    method: DELETE
+    user: elastic
+    password: "{{ elastic_password }}"
+    force_basic_auth: true
+    status_code: [200, 404]
+  no_log: true
+
+- name: Wait until Logstash takes Filebeat connections
+  ansible.builtin.wait_for:
+    host: "{{ gateway.stdout }}"
+    port: 5044
+    timeout: 180
 
 - name: Wait until Kibana is ready
   ansible.builtin.uri:
@@ -116,4 +133,4 @@
 
 - name: ELK is ready
   ansible.builtin.debug:
-    msg: "Kibana: http://localhost:5601 (user elastic), dashboard 'VayuSense overview' loaded ({{ dashboard_import.json.successCount }} objects). Elasticsearch also listens on {{ gateway.stdout }}:9200 for Filebeat."
+    msg: "Kibana: http://localhost:5601 (user elastic), dashboard 'VayuSense overview' loaded ({{ dashboard_import.json.successCount }} objects). Logstash listens on {{ gateway.stdout }}:5044 for Filebeat."

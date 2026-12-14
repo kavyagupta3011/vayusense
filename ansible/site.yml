@@ -40,7 +40,7 @@
   roles:
     - deploy_k8s
 
-- name: Set up Elasticsearch and Kibana
+- name: Set up Elasticsearch, Logstash and Kibana
   hosts: local
   gather_facts: false
   # "never" keeps it out of a plain run; it only runs with --tags elk

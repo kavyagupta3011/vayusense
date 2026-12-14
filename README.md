@@ -138,7 +138,7 @@ Deploy a version by hand (the same playbook Jenkins runs):
 |------|--------------|
 | `vault_secrets` | Logs in to Vault with the AppRole; logs Docker in to Docker Hub, and fills the `jenkins-trigger` Secret for the retrain CronJob |
 | `deploy_k8s` | Applies `k8s/` with the new tag, waits for every rollout, and goes back to the previous tag if one fails |
-| `setup_elk` | Starts Elasticsearch and Kibana with passwords from Vault and creates the Filebeat writer user |
+| `setup_elk` | Starts Elasticsearch, Logstash and Kibana with passwords from Vault, creates the Logstash writer user, loads the dashboard |
 | `cleanup` | Removes old image tags (keeps the newest 3 and the deployed one) and Jobs that finished successfully |
 
 Everything runs through one playbook, `ansible/site.yml`, which calls the roles `vault_secrets`, `deploy_k8s`, `setup_elk` and `cleanup`.
@@ -148,19 +148,21 @@ A deploy never resets the `sensor-modes` ConfigMap, so a spoofed sensor stays sp
 
 ## Logs with ELK
 
-Elasticsearch and Kibana run in Docker on the laptop (`elk/docker-compose.yml`), with security on.
-Their passwords are made inside Vault (`secret/vayusense/elk` and `secret/vayusense/filebeat`) and
-the `setup_elk` role passes them to the containers, so they are never written to a file.
+Filebeat (a DaemonSet in Minikube) → Logstash → Elasticsearch → Kibana. Elasticsearch, Logstash and Kibana
+run in Docker on the laptop (`elk/docker-compose.yml`), with security on. Their passwords are made inside
+Vault (`secret/vayusense/elk`) and the `setup_elk` role passes them to the containers, so they are never written to a file.
 
     cd ansible
     read -s VAULT_TOKEN && export VAULT_TOKEN    # the Vault root token
-    ansible-playbook site.yml --tags elk         # starts ELK, creates the filebeat_writer user
+    ansible-playbook site.yml --tags elk         # starts ELK, creates the logstash_writer user, loads the dashboard
     unset VAULT_TOKEN
 
-- Kibana: http://localhost:5601, user `elastic`. The dashboard **VayuSense overview** (`elk/kibana/dashboard.ndjson`) is loaded by `setup_elk`;
+- Kibana: http://localhost:5601, user `elastic`
+  (password: `docker exec vault vault kv get -field=elastic_password secret/vayusense/elk` while logged in to Vault).
+  The dashboard **VayuSense overview** (`elk/kibana/dashboard.ndjson`) is loaded by `setup_elk`;
   after changing it in Kibana, export it again (Saved Objects → Export, with related objects) over that file
-  (password: `docker exec vault vault kv get -field=elastic_password secret/vayusense/elk` while logged in to Vault)
-- Elasticsearch listens on 127.0.0.1:9200 and on the laptop's Minikube address, never on Wi-Fi
-- `filebeat_writer` has the `vayusense_log_writer` role: it can only write to `filebeat-*` indices
-- Filebeat (`k8s/filebeat.yaml`) runs as a DaemonSet and sends every vayusense pod's log to Elasticsearch.
-  Our JSON log fields are under `vayu.*` (for example `vayu.event`, `vayu.sensor_id`; the API's HTTP status is `vayu.status_code`); in Kibana use the data view `filebeat-*`
+- Filebeat (`k8s/filebeat.yaml`) reads every vayusense pod's log and adds the pod's Kubernetes details
+- Logstash (`elk/logstash/pipeline/vayusense.conf`) unpacks our JSON log lines into `vayu.*`
+  (for example `vayu.event`, `vayu.sensor_id`; the API's HTTP status is `vayu.status_code`) and writes them to `filebeat-*`
+- `logstash_writer` has the `vayusense_log_writer` role: it can only write to `filebeat-*` indices
+- Elasticsearch and Kibana listen only on 127.0.0.1; Logstash only on the laptop's Minikube address, never on Wi-Fi
