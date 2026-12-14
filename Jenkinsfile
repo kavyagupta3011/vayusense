@@ -98,7 +98,7 @@ pipeline {
                 withCredentials([string(credentialsId: 'vault-role-id', variable: 'VAULT_ROLE_ID'),
                                  string(credentialsId: 'vault-secret-id', variable: 'VAULT_SECRET_ID')]) {
                     dir('ansible') {
-                        sh 'ansible-playbook push.yml -e image_tag=$TAG'
+                        sh 'ansible-playbook site.yml --tags push -e image_tag=$TAG'
                     }
                 }
             }
@@ -118,7 +118,7 @@ pipeline {
                 withCredentials([string(credentialsId: 'vault-role-id', variable: 'VAULT_ROLE_ID'),
                                  string(credentialsId: 'vault-secret-id', variable: 'VAULT_SECRET_ID')]) {
                     dir('ansible') {
-                        sh 'ansible-playbook deploy.yml -e image_tag=$TAG'
+                        sh 'ansible-playbook site.yml --tags deploy -e image_tag=$TAG'
                     }
                 }
             }
@@ -129,7 +129,7 @@ pipeline {
         always {
             // Remove old image tags and finished Jobs; a failed cleanup never fails the build
             dir('ansible') {
-                sh 'ansible-playbook cleanup.yml || true'
+                sh 'ansible-playbook site.yml --tags cleanup || true'
             }
         }
         // Email on a failed build and on the first good build after a failure (FR-C9).

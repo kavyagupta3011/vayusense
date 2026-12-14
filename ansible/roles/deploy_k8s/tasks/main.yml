@@ -13,12 +13,12 @@
   loop: [namespace.yaml, storage.yaml, hpa.yaml, retrain-cronjob.yaml]
 
 - name: Jenkins login for the retrain CronJob, from Vault
-  ansible.builtin.include_role:
+  ansible.builtin.import_role:
     name: vault_secrets
     tasks_from: jenkins_trigger
 
 - name: Elasticsearch login for Filebeat, from Vault
-  ansible.builtin.include_role:
+  ansible.builtin.import_role:
     name: vault_secrets
     tasks_from: filebeat
 
@@ -98,13 +98,13 @@
 - name: Deploy the new version, or go back to the old one
   block:
     - name: Apply the services with tag {{ image_tag }}
-      ansible.builtin.include_tasks: apply.yml
+      ansible.builtin.import_tasks: apply.yml
       vars:
         deploy_tag: "{{ image_tag }}"
         deploy_build: "{{ image_tag }}"
   rescue:
     - name: Go back to tag {{ previous_tag }}
-      ansible.builtin.include_tasks: apply.yml
+      ansible.builtin.import_tasks: apply.yml
       vars:
         deploy_tag: "{{ previous_tag }}"
         deploy_build: "{{ previous_build }}"
