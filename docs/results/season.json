@@ -1,0 +1,102 @@
+{
+  "July": {
+    "48743": {
+      "area": "north",
+      "windows": 4
+    },
+    "48951": {
+      "area": "north",
+      "windows": 4
+    },
+    "42325": {
+      "area": "north",
+      "windows": 4
+    },
+    "32289": {
+      "area": "west",
+      "windows": 1
+    },
+    "42347": {
+      "area": "west",
+      "windows": 1
+    },
+    "48927": {
+      "area": "west",
+      "windows": null
+    },
+    "35653": {
+      "area": "central",
+      "windows": null
+    },
+    "42727": {
+      "area": "central",
+      "windows": null
+    },
+    "48691": {
+      "area": "central",
+      "windows": null
+    },
+    "48955": {
+      "area": "south_central",
+      "windows": null
+    },
+    "48855": {
+      "area": "south_central",
+      "windows": 15
+    },
+    "49097": {
+      "area": "south_central",
+      "windows": 9
+    }
+  },
+  "November": {
+    "48743": {
+      "area": "north",
+      "windows": 4
+    },
+    "48951": {
+      "area": "north",
+      "windows": 4
+    },
+    "42325": {
+      "area": "north",
+      "windows": 4
+    },
+    "32289": {
+      "area": "west",
+      "windows": 3
+    },
+    "42347": {
+      "area": "west",
+      "windows": 4
+    },
+    "48927": {
+      "area": "west",
+      "windows": 4
+    },
+    "35653": {
+      "area": "central",
+      "windows": 4
+    },
+    "42727": {
+      "area": "central",
+      "windows": 4
+    },
+    "48691": {
+      "area": "central",
+      "windows": 4
+    },
+    "48955": {
+      "area": "south_central",
+      "windows": 4
+    },
+    "48855": {
+      "area": "south_central",
+      "windows": 4
+    },
+    "49097": {
+      "area": "south_central",
+      "windows": 3
+    }
+  }
+}

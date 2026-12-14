@@ -115,6 +115,52 @@ Keep it running in a second terminal during each demo:
 
 Stop the cluster with `minikube stop` (data is kept) and start it again with `minikube start`. After every `minikube start`, run the `kubectl config set-context` line again, because it sets the namespace back to default.
 
+### Live spoofing demo (UC-3)
+
+The sensors replay 2022 at 2 seconds per hour, so one 6-hour trust gate window takes 12 seconds
+and a day takes 48 seconds. The demo replays November: in July (monsoon) PM2.5 is so low and
+jumpy that a 40% drop is often not caught (see section 4 of [docs/results.md](docs/results.md)).
+Each step says how long to wait.
+
+1. **Start from an empty readings database**, replaying from 1 November. Restarted sensors replay
+   hours that are already stored and ingest ignores repeats, so the demo always starts clean:
+
+       ./k8s/reset_demo.sh
+       ./k8s/stream_status.sh        # how far the replay has got
+
+2. **Let the gate learn what is normal.** Wait about 5 minutes (6 days of data, 24 windows).
+
+3. **Attack: spoof one sensor in each of three areas.** Their readings drop by 40% on both channels:
+
+       ./k8s/spoof.sh spoofed 48951 48855 48927
+       ./k8s/stream_status.sh        # after about a minute: "Sensor ...: N spoofed readings since ..."
+
+4. **Run the trust gate** (the same Job as the Jenkins Trust gate stage). Wait about 2 minutes, then:
+
+       ML_IMAGE=kavyagupta3011/vayusense-ml:latest BUILD_NUMBER=demo bash k8s/run_step.sh trust-gate python ml/trust_gate.py
+
+   Its log shows `sensor_not_trusted` for 48951, 48855 and 48927 with `failing_check: neighbour`.
+   The "Trust gate: sensor status" panel in Kibana and `/trust` on the API show the same.
+   A sensor with a real fault in these days is not trusted too (35653 has broken channels from
+   mid-November, UC-4).
+
+5. **Retrain** (the same Job as the Jenkins Train stage). It reads the trust report and leaves
+   the not-trusted sensors out:
+
+       ML_IMAGE=kavyagupta3011/vayusense-ml:latest BUILD_NUMBER=demo bash k8s/run_step.sh train python ml/train.py
+
+   Its log shows `untrusted_sensors_left_out` with the spoofed sensors. The new model is saved but
+   not promoted, because only the quality gate promotes a model.
+
+6. **End the attack**, wait about 1 minute, and run step 4's command again. After 3 good windows in
+   a row the sensors are trusted again:
+
+       ./k8s/spoof.sh real 48951 48855 48927
+
+7. **Go back to the normal replay** from the playback start when the demo is over:
+
+       ./k8s/reset_demo.sh 2022-07-01
+
 ## Deploying with Ansible and Vault
 
 Jenkins deploys through Ansible, and reads the Docker Hub login from Vault.
