@@ -19,8 +19,7 @@ The unseal key and root token are never stored in this repo.
 |------|------|--------------|
 | `secret/vayusense/dockerhub` | `username`, `token` | root, `jenkins` policy |
 | `secret/vayusense/jenkins-trigger` | `user`, `token` | root, `jenkins` policy |
-| `secret/vayusense/elk` | `elastic_password`, `kibana_password` | root only |
-| `secret/vayusense/filebeat` | `password` | root, `jenkins` policy |
+| `secret/vayusense/elk` | `elastic_password`, `kibana_password`, `logstash_password` | root only |
 
 ## Jenkins login (AppRole)
 

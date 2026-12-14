@@ -1,7 +1,6 @@
 # Filebeat: one pod per node that reads the log files of every vayusense pod,
-# unpacks our JSON log lines into vayu.* fields, adds the pod's Kubernetes details,
-# and sends them to Elasticsearch on the laptop (FR-M2).
-# The login comes from the filebeat-es Secret, which Ansible fills from Vault.
+# adds the pod's Kubernetes details, and sends them to Logstash on the laptop (FR-L1).
+# Logstash unpacks our JSON log lines and stores them in Elasticsearch.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -60,30 +59,11 @@ data:
               matchers:
                 - logs_path:
                     logs_path: /var/log/containers/
-          # Our services log JSON lines; their fields go under vayu.*
-          # (not the top level, where "event" would clash with Elastic's own event field)
-          - decode_json_fields:
-              fields: [message]
-              target: vayu
-              max_depth: 2
-              add_error_key: false
-          # The API logs the HTTP status as a number, but the trust gate logs a sensor's
-          # status as text ("trusted"). One field cannot be both in Elasticsearch,
-          # so the API's one becomes vayu.status_code
-          - rename:
-              when:
-                equals:
-                  vayu.event: request
-              fields:
-                - from: vayu.status
-                  to: vayu.status_code
-              ignore_missing: true
 
-    output.elasticsearch:
-      # The laptop, seen from inside Minikube
-      hosts: ["http://host.minikube.internal:9200"]
-      username: ${ES_USERNAME}
-      password: ${ES_PASSWORD}
+    # Logstash on the laptop (seen from inside Minikube) unpacks the JSON lines
+    # and stores them in Elasticsearch (FR-L1, FR-L2)
+    output.logstash:
+      hosts: ["host.minikube.internal:5044"]
 ---
 apiVersion: apps/v1
 kind: DaemonSet
@@ -113,16 +93,6 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
-            - name: ES_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  name: filebeat-es
-                  key: username
-            - name: ES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: filebeat-es
-                  key: password
           # Root is needed to read the node's log files; the mounts are read-only
           securityContext:
             runAsUser: 0

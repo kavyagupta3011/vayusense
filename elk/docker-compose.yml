@@ -1,8 +1,8 @@
-# Elasticsearch and Kibana for VayuSense logs (FR-M1).
+# Elasticsearch, Logstash and Kibana for VayuSense logs (FR-L1, FR-L2).
 # Start it with the setup_elk Ansible role, which passes the passwords from Vault:
 #   cd ansible && ansible-playbook site.yml --tags elk
 # Security is on: every request needs a login. Ports are open only on this laptop
-# (127.0.0.1) and on the Minikube network, so Filebeat in the cluster can send logs.
+# (127.0.0.1) and on the Minikube network, so Filebeat in the cluster can reach Logstash.
 services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:${ELK_VERSION:-9.5.7}
@@ -18,7 +18,6 @@ services:
       ES_JAVA_OPTS: -Xms1g -Xmx1g
     ports:
       - "127.0.0.1:9200:9200"
-      - "${MINIKUBE_GATEWAY:?run through ansible-playbook site.yml --tags elk}:9200:9200"
     volumes:
       - es-data:/usr/share/elasticsearch/data
     mem_limit: 2g
@@ -28,6 +27,23 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELK_VERSION:-9.5.7}
+    container_name: logstash
+    restart: unless-stopped
+    environment:
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_PASSWORD:?run through ansible-playbook site.yml --tags elk}
+      LS_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      # Filebeat in Minikube sends here; only the Minikube network can reach it
+      - "${MINIKUBE_GATEWAY:?run through ansible-playbook site.yml --tags elk}:5044:5044"
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+    mem_limit: 1g
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
 
   kibana:
     image: docker.elastic.co/kibana/kibana:${ELK_VERSION:-9.5.7}
