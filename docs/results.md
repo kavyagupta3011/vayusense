@@ -102,4 +102,68 @@ What this shows:
 
 ## 3. Spoofing 1, 2, 3, 4 and 6 sensors (FR-E3, NFR-P4, NFR-SE3)
 
-Added in #129.
+Command: `python ml/experiments.py sweep` → `docs/results/spoof_sweep.json`, `docs/results/spoof_sweep.png`
+(about 10 minutes: 16 gate runs and 31 trainings)
+
+The attack starts on 24 November 2022 and lasts to the end of the year (37 days). For each
+count, three different sets of sensors are spoofed (fixed random choices). Only the 9 sensors that
+the gate trusts without an attack, both on 24 November and at the end, can be chosen, so a real
+fault is never counted as a caught attack. Forecast error is measured as in section 2 and compared
+with the no-attack MAE with the gate (15.49).
+
+- **Caught**: the sensor became not trusted at some point after the attack started.
+- **Windows to detection**: counted from the window the attack starts in (that window is 1).
+- **Left out at the end**: still not trusted on 31 December, so the next retrain does not use it.
+- **False alarms**: clean sensors that the gate trusted without an attack but not at the end.
+
+![Spoofing sweep](results/spoof_sweep.png)
+
+| Spoofed | Caught | Within 3 windows | Left out at the end | Median windows | False alarms | MAE no gate | MAE gate | Gate vs no attack |
+|--------:|-------:|-----------------:|--------------------:|---------------:|-------------:|------------:|---------:|------------------:|
+| 1 | 100% | 67% | 67% | 3 | 0 | 15.68 | 15.88 | +2.5% |
+| 2 | 100% | 67% | 67% | 3 | 0 | 15.91 | 15.76 | +1.7% |
+| 3 | 100% | 67% | 78% | 3 | 0 | 15.86 | **15.37** | **−0.8%** |
+| 4 | 83% | 33% | 25% | 37.5 | 0.67 | 15.86 | 17.41 | +12.4% |
+| 6 | 56% | 6% | 39% | 6 | 0.33 | 15.80 | 15.43 | −0.4% |
+
+The gate never stopped the pipeline: at least 6 sensors stayed trusted in every run (FR-T8).
+
+### Requirement checks
+
+| Requirement | Target | Result | |
+|-------------|--------|--------|---|
+| NFR-P4 | A spoofed sensor is not trusted within 3 windows | 6 of 9 sensors in the 3-sensor attacks within 3 windows, all 9 within 6 windows | **Partly met** |
+| NFR-SE3 | With 3 spoofed, MAE within 10% of no attack | 15.37 against 15.49 (−0.8%) | **Met** |
+
+NFR-P4 is met for most sensors, but not all. 32289 and 48691 needed 6 windows in every run, even
+when they were the only spoofed sensor in their area: their normal difference from their neighbours
+varies more, so the neighbour check's band is wider and the first windows of the attack still fall
+inside it. 48927 needed 4 windows when another west sensor was spoofed at the same time.
+
+### Where detection stops working
+
+The neighbour check compares a sensor with the median of the other sensors in its area and the
+station. Splitting every spoofed sensor in the sweep by whether it was the only spoofed one in its
+area shows the limit clearly:
+
+| Spoofed sensor | Sensors | Within 3 windows | Within 6 windows | Never caught |
+|----------------|--------:|-----------------:|-----------------:|-------------:|
+| The only spoofed sensor in its area | 23 | 17 | **23** | 0 |
+| Another sensor in its area is spoofed too | 25 | 0 | 8 | 10 |
+
+- **One spoofed sensor per area is always caught, within 6 windows (1.5 days).**
+- **When 2 or 3 of an area's 3 sensors are spoofed, detection mostly stops.** The lowered sensors
+  now make up the area's median, so they agree with each other. In west the station still kept
+  them apart (caught in 4 to 6 windows); in north and south_central they were caught after
+  69 to 78 windows (17 to 20 days) or never.
+- **The gate can then turn on the honest sensor.** With two north sensors spoofed, the one clean
+  north sensor (48951) disagreed with the spoofed majority and was not trusted, so north was
+  forecast from spoofed data only. This is the 4-sensor run with MAE 20.3, which pulls the
+  4-sensor average up to +12.4%.
+- **A long attack can be learned as normal.** Of the 18 sensors caught in the 1- to 3-sensor
+  attacks, 5 were trusted again before 31 December: after three passing windows the sensor is
+  trusted again, and its lowered level slowly becomes its new normal. Section 2 shows the same
+  effect over two months.
+
+With 3 spoofed sensors the forecast stays accurate whatever is caught, because the model leans most
+on the official station value, so NFR-SE3 holds even where detection is slow.

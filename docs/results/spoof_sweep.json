@@ -1,0 +1,458 @@
+{
+  "attack_start": "2022-11-24",
+  "spoof_factor": 0.6,
+  "no_attack_mae": 15.493,
+  "candidates": [
+    32289,
+    42325,
+    42347,
+    48691,
+    48743,
+    48855,
+    48927,
+    48951,
+    49097
+  ],
+  "summary": [
+    {
+      "count": 1,
+      "detection_rate": 1.0,
+      "left_out_at_end": 0.667,
+      "median_detection_windows": 3.0,
+      "max_detection_windows": 6,
+      "caught_within_3": 0.667,
+      "false_alarms": 0.0,
+      "gate_stops_pipeline": 0,
+      "mae_without_gate": 15.676,
+      "mae_with_gate": 15.878,
+      "mae_increase": 0.025,
+      "within_10_percent": true
+    },
+    {
+      "count": 2,
+      "detection_rate": 1.0,
+      "left_out_at_end": 0.667,
+      "median_detection_windows": 3.0,
+      "max_detection_windows": 6,
+      "caught_within_3": 0.667,
+      "false_alarms": 0.0,
+      "gate_stops_pipeline": 0,
+      "mae_without_gate": 15.912,
+      "mae_with_gate": 15.757,
+      "mae_increase": 0.017,
+      "within_10_percent": true
+    },
+    {
+      "count": 3,
+      "detection_rate": 1.0,
+      "left_out_at_end": 0.778,
+      "median_detection_windows": 3.0,
+      "max_detection_windows": 6,
+      "caught_within_3": 0.667,
+      "false_alarms": 0.0,
+      "gate_stops_pipeline": 0,
+      "mae_without_gate": 15.86,
+      "mae_with_gate": 15.374,
+      "mae_increase": -0.008,
+      "within_10_percent": true
+    },
+    {
+      "count": 4,
+      "detection_rate": 0.833,
+      "left_out_at_end": 0.25,
+      "median_detection_windows": 37.5,
+      "max_detection_windows": 78,
+      "caught_within_3": 0.333,
+      "false_alarms": 0.67,
+      "gate_stops_pipeline": 0,
+      "mae_without_gate": 15.864,
+      "mae_with_gate": 17.407,
+      "mae_increase": 0.124,
+      "within_10_percent": false
+    },
+    {
+      "count": 6,
+      "detection_rate": 0.556,
+      "left_out_at_end": 0.389,
+      "median_detection_windows": 6.0,
+      "max_detection_windows": 69,
+      "caught_within_3": 0.056,
+      "false_alarms": 0.33,
+      "gate_stops_pipeline": 0,
+      "mae_without_gate": 15.802,
+      "mae_with_gate": 15.432,
+      "mae_increase": -0.004,
+      "within_10_percent": true
+    }
+  ],
+  "by_area": {
+    "alone in its area": {
+      "sensors": 23,
+      "within_3": 17,
+      "within_6": 23,
+      "never": 0,
+      "detection_windows": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ]
+    },
+    "with another spoofed sensor in its area": {
+      "sensors": 25,
+      "within_3": 0,
+      "within_6": 8,
+      "never": 10,
+      "detection_windows": [
+        4,
+        4,
+        4,
+        4,
+        6,
+        6,
+        6,
+        6,
+        69,
+        69,
+        69,
+        69,
+        69,
+        78,
+        78
+      ]
+    }
+  },
+  "runs": [
+    {
+      "count": 1,
+      "spoofed": [
+        48927
+      ],
+      "caught": 1,
+      "detection_windows": {
+        "48927": 3
+      },
+      "left_out_at_end": 1,
+      "false_alarms": [],
+      "trusted_at_end": 8,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.596,
+      "mae_with_gate": 15.525
+    },
+    {
+      "count": 1,
+      "spoofed": [
+        42347
+      ],
+      "caught": 1,
+      "detection_windows": {
+        "42347": 3
+      },
+      "left_out_at_end": 1,
+      "false_alarms": [],
+      "trusted_at_end": 8,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 16.034,
+      "mae_with_gate": 16.817
+    },
+    {
+      "count": 1,
+      "spoofed": [
+        48691
+      ],
+      "caught": 1,
+      "detection_windows": {
+        "48691": 6
+      },
+      "left_out_at_end": 0,
+      "false_alarms": [],
+      "trusted_at_end": 10,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.399,
+      "mae_with_gate": 15.293
+    },
+    {
+      "count": 2,
+      "spoofed": [
+        32289,
+        48855
+      ],
+      "caught": 2,
+      "detection_windows": {
+        "32289": 6,
+        "48855": 3
+      },
+      "left_out_at_end": 2,
+      "false_alarms": [],
+      "trusted_at_end": 8,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.899,
+      "mae_with_gate": 15.244
+    },
+    {
+      "count": 2,
+      "spoofed": [
+        42347,
+        49097
+      ],
+      "caught": 2,
+      "detection_windows": {
+        "42347": 3,
+        "49097": 3
+      },
+      "left_out_at_end": 1,
+      "false_alarms": [],
+      "trusted_at_end": 8,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.974,
+      "mae_with_gate": 16.825
+    },
+    {
+      "count": 2,
+      "spoofed": [
+        42325,
+        48691
+      ],
+      "caught": 2,
+      "detection_windows": {
+        "42325": 3,
+        "48691": 6
+      },
+      "left_out_at_end": 1,
+      "false_alarms": [],
+      "trusted_at_end": 9,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.862,
+      "mae_with_gate": 15.201
+    },
+    {
+      "count": 3,
+      "spoofed": [
+        32289,
+        48855,
+        48927
+      ],
+      "caught": 3,
+      "detection_windows": {
+        "32289": 6,
+        "48855": 3,
+        "48927": 4
+      },
+      "left_out_at_end": 3,
+      "false_alarms": [],
+      "trusted_at_end": 7,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.845,
+      "mae_with_gate": 15.44
+    },
+    {
+      "count": 3,
+      "spoofed": [
+        42325,
+        48691,
+        49097
+      ],
+      "caught": 3,
+      "detection_windows": {
+        "42325": 3,
+        "48691": 6,
+        "49097": 3
+      },
+      "left_out_at_end": 1,
+      "false_alarms": [],
+      "trusted_at_end": 9,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.626,
+      "mae_with_gate": 15.312
+    },
+    {
+      "count": 3,
+      "spoofed": [
+        48855,
+        48927,
+        48951
+      ],
+      "caught": 3,
+      "detection_windows": {
+        "48855": 3,
+        "48927": 3,
+        "48951": 3
+      },
+      "left_out_at_end": 3,
+      "false_alarms": [],
+      "trusted_at_end": 7,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 16.11,
+      "mae_with_gate": 15.37
+    },
+    {
+      "count": 4,
+      "spoofed": [
+        42325,
+        42347,
+        48743,
+        48855
+      ],
+      "caught": 4,
+      "detection_windows": {
+        "42325": 78,
+        "42347": 3,
+        "48743": 69,
+        "48855": 3
+      },
+      "left_out_at_end": 2,
+      "false_alarms": [
+        48951
+      ],
+      "trusted_at_end": 7,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 16.057,
+      "mae_with_gate": 16.765
+    },
+    {
+      "count": 4,
+      "spoofed": [
+        42325,
+        42347,
+        48691,
+        48743
+      ],
+      "caught": 4,
+      "detection_windows": {
+        "42325": 78,
+        "42347": 3,
+        "48691": 6,
+        "48743": 69
+      },
+      "left_out_at_end": 1,
+      "false_alarms": [
+        48951
+      ],
+      "trusted_at_end": 8,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.84,
+      "mae_with_gate": 20.316
+    },
+    {
+      "count": 4,
+      "spoofed": [
+        42325,
+        48743,
+        48951,
+        49097
+      ],
+      "caught": 2,
+      "detection_windows": {
+        "42325": null,
+        "48743": 69,
+        "48951": null,
+        "49097": 3
+      },
+      "left_out_at_end": 0,
+      "false_alarms": [],
+      "trusted_at_end": 9,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.696,
+      "mae_with_gate": 15.14
+    },
+    {
+      "count": 6,
+      "spoofed": [
+        32289,
+        42325,
+        48691,
+        48743,
+        48927,
+        48951
+      ],
+      "caught": 4,
+      "detection_windows": {
+        "32289": 6,
+        "42325": null,
+        "48691": 6,
+        "48743": 69,
+        "48927": 4,
+        "48951": null
+      },
+      "left_out_at_end": 2,
+      "false_alarms": [],
+      "trusted_at_end": 8,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.493,
+      "mae_with_gate": 15.576
+    },
+    {
+      "count": 6,
+      "spoofed": [
+        32289,
+        42325,
+        48743,
+        48855,
+        48927,
+        48951
+      ],
+      "caught": 4,
+      "detection_windows": {
+        "32289": 6,
+        "42325": null,
+        "48743": 69,
+        "48855": 3,
+        "48927": 4,
+        "48951": null
+      },
+      "left_out_at_end": 3,
+      "false_alarms": [],
+      "trusted_at_end": 7,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 15.797,
+      "mae_with_gate": 15.359
+    },
+    {
+      "count": 6,
+      "spoofed": [
+        32289,
+        42325,
+        48855,
+        48927,
+        48951,
+        49097
+      ],
+      "caught": 2,
+      "detection_windows": {
+        "32289": 6,
+        "42325": null,
+        "48855": null,
+        "48927": 4,
+        "48951": null,
+        "49097": null
+      },
+      "left_out_at_end": 2,
+      "false_alarms": [
+        48743
+      ],
+      "trusted_at_end": 6,
+      "gate_stops_pipeline": false,
+      "mae_without_gate": 16.115,
+      "mae_with_gate": 15.36
+    }
+  ]
+}

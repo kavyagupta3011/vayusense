@@ -5,6 +5,7 @@ pipeline, so the results are repeatable and do not need Minikube or the live dat
 
     python ml/experiments.py accuracy     # FR-E1: trust gate against the fault labels
     python ml/experiments.py mae          # FR-E2: forecast error with and without the gate
+    python ml/experiments.py sweep        # FR-E3, NFR-P4, NFR-SE3: 1, 2, 3, 4 and 6 spoofed sensors
 """
 
 import argparse
@@ -32,6 +33,13 @@ SPOOF_FACTOR = float(os.getenv("SPOOF_FACTOR", "0.6"))
 SPOOFED_3 = [48743, 32289, 48855]
 # A long attack (two months before the test days) and a recent one (one week before)
 ATTACK_STARTS = ["2022-10-01", "2022-11-24"]
+
+# Sweep (FR-E3): how many sensors are spoofed, and how many different choices for each count
+SWEEP_COUNTS = [1, 2, 3, 4, 6]
+SWEEP_REPEATS = int(os.getenv("SWEEP_REPEATS", "3"))
+SWEEP_START = os.getenv("SWEEP_START", "2022-11-24")
+MAX_DETECTION_WINDOWS = 3   # NFR-P4
+MAX_MAE_INCREASE = 0.10     # NFR-SE3
 
 # Fault label rules (data_tools/label_faults.py) and the gate checks that match them
 LABEL_RULES = ["impossible", "channel", "stuck", "station"]
@@ -200,6 +208,159 @@ def mae():
     print(f"Saved {path}")
 
 
+def detection_windows(windows, sensor_id, start, window_hours):
+    # Windows from the attack start until the sensor is first not trusted (the start window is 1).
+    # None when it is never caught
+    start_window = pd.Timestamp(start, tz="Asia/Kolkata").floor(f"{window_hours}h")
+    rows = windows[(windows["sensor_id"] == sensor_id) & (windows["window"] >= start_window)]
+    caught = rows[rows["status"] == "not_trusted"]
+    if caught.empty:
+        return None
+    hours = (pd.Timestamp(caught["window"].min()) - start_window).total_seconds() / 3600
+    return int(hours // window_hours) + 1
+
+
+def pick_sensors(candidates, count, seed):
+    # A fixed random choice, so every run of the sweep spoofs the same sensors
+    rng = np.random.default_rng(seed)
+    return sorted(int(s) for s in rng.choice(candidates, size=count, replace=False))
+
+
+def sweep():
+    t = load_thresholds()
+    sensors = pd.read_csv(SENSORS_FILE)
+    stations = load_stations(sensors)
+    clean = load_sensor_files(sensors)
+    every_sensor = list(sensors["sensor_index"])
+    start = pd.Timestamp(SWEEP_START, tz="Asia/Kolkata")
+
+    # Without an attack: which sensors the gate trusts, and the forecast error to compare with
+    trusted, _, windows = gate_trusted(clean, sensors, stations, t)
+    no_attack_mae = forecast_error(clean, sensors, trusted)["mae"]
+    # Only sensors that are trusted when the attack starts and at the end can be spoofed,
+    # so a real fault is never counted as a caught attack
+    at_start = windows[(windows["window"] == start.floor(f"{t['window_hours']}h"))
+                       & (windows["status"] == "trusted")]["sensor_id"]
+    candidates = sorted(int(s) for s in set(at_start) & set(trusted))
+    print(f"No attack: MAE {no_attack_mae}, trusted at the end {trusted}, can be spoofed {candidates}")
+
+    runs = []
+    for count in SWEEP_COUNTS:
+        for repeat in range(SWEEP_REPEATS):
+            spoofed = pick_sensors(candidates, count, seed=100 * count + repeat)
+            readings = spoof(clean, spoofed, SWEEP_START)
+            now_trusted, _, windows = gate_trusted(readings, sensors, stations, t)
+            delays = {s: detection_windows(windows, s, SWEEP_START, t["window_hours"]) for s in spoofed}
+            run = {
+                "count": count, "spoofed": spoofed,
+                "caught": sum(d is not None for d in delays.values()),
+                "detection_windows": delays,
+                "left_out_at_end": sum(s not in now_trusted for s in spoofed),
+                # Clean sensors that the gate trusted without an attack but not now
+                "false_alarms": [int(s) for s in trusted if s not in spoofed and s not in now_trusted],
+                "trusted_at_end": len(now_trusted),
+                "gate_stops_pipeline": len(now_trusted) < t["min_trusted"],
+                "mae_without_gate": forecast_error(readings, sensors, every_sensor)["mae"],
+                "mae_with_gate": forecast_error(readings, sensors, now_trusted)["mae"],
+            }
+            runs.append(run)
+            print(f"{count} spoofed {spoofed}: caught {run['caught']}, windows {list(delays.values())}, "
+                  f"MAE {run['mae_without_gate']} without gate, {run['mae_with_gate']} with gate")
+
+    summary = summarise_sweep(runs, no_attack_mae)
+    by_area = detection_by_area(runs, sensors.set_index("sensor_index")["area"].to_dict())
+    result = {"attack_start": SWEEP_START, "spoof_factor": SPOOF_FACTOR, "no_attack_mae": no_attack_mae,
+              "candidates": candidates, "summary": summary, "by_area": by_area, "runs": runs}
+    path = save("spoof_sweep", result)
+    print_sweep(summary, no_attack_mae)
+    for name, g in by_area.items():
+        print(f"Spoofed sensor {name}: {g['sensors']} sensors, within 3 windows {g['within_3']}, "
+              f"within 6 {g['within_6']}, never caught {g['never']}")
+    print(f"Saved {path} and {draw_sweep(summary, no_attack_mae)}")
+
+
+def detection_by_area(runs, area_of):
+    # The neighbour check compares a sensor with the others in its area, so split the results
+    # by whether the spoofed sensor was the only spoofed one in its area
+    groups = {"alone in its area": [], "with another spoofed sensor in its area": []}
+    for run in runs:
+        spoofed_areas = [area_of[s] for s in run["spoofed"]]
+        for sensor, delay in run["detection_windows"].items():
+            alone = spoofed_areas.count(area_of[int(sensor)]) == 1
+            groups["alone in its area" if alone else "with another spoofed sensor in its area"].append(delay)
+    return {name: {"sensors": len(d),
+                   "within_3": sum(x is not None and x <= 3 for x in d),
+                   "within_6": sum(x is not None and x <= 6 for x in d),
+                   "never": sum(x is None for x in d),
+                   "detection_windows": sorted(x for x in d if x is not None)}
+            for name, d in groups.items()}
+
+
+def summarise_sweep(runs, no_attack_mae):
+    summary = []
+    for count in SWEEP_COUNTS:
+        group = [r for r in runs if r["count"] == count]
+        spoofed = sum(r["count"] for r in group)
+        delays = [d for r in group for d in r["detection_windows"].values() if d is not None]
+        with_gate = float(np.mean([r["mae_with_gate"] for r in group]))
+        summary.append({
+            "count": count,
+            "detection_rate": round(sum(r["caught"] for r in group) / spoofed, 3),
+            "left_out_at_end": round(sum(r["left_out_at_end"] for r in group) / spoofed, 3),
+            "median_detection_windows": float(np.median(delays)) if delays else None,
+            "max_detection_windows": max(delays) if delays else None,
+            "caught_within_3": round(sum(d <= MAX_DETECTION_WINDOWS for d in delays) / spoofed, 3),
+            "false_alarms": round(float(np.mean([len(r["false_alarms"]) for r in group])), 2),
+            "gate_stops_pipeline": sum(r["gate_stops_pipeline"] for r in group),
+            "mae_without_gate": round(float(np.mean([r["mae_without_gate"] for r in group])), 3),
+            "mae_with_gate": round(with_gate, 3),
+            "mae_increase": round(with_gate / no_attack_mae - 1, 3),
+            "within_10_percent": with_gate <= no_attack_mae * (1 + MAX_MAE_INCREASE),
+        })
+    return summary
+
+
+def print_sweep(summary, no_attack_mae):
+    print(f"\nNo attack MAE: {no_attack_mae}")
+    print(f"{'spoofed':>8}{'caught':>8}{'left out':>10}{'median win':>12}{'<=3 win':>9}{'false al.':>10}"
+          f"{'MAE no gate':>13}{'MAE gate':>10}{'change':>8}")
+    for s in summary:
+        print(f"{s['count']:>8}{s['detection_rate']:>8}{s['left_out_at_end']:>10}"
+              f"{str(s['median_detection_windows']):>12}{s['caught_within_3']:>9}{s['false_alarms']:>10}"
+              f"{s['mae_without_gate']:>13}{s['mae_with_gate']:>10}{s['mae_increase']:>+8.1%}")
+    three = next(s for s in summary if s["count"] == 3)
+    print(f"NFR-P4 (caught within 3 windows): {three['caught_within_3']:.0%} of the 3-sensor attacks")
+    print(f"NFR-SE3 (3 spoofed, MAE within 10%): {'PASS' if three['within_10_percent'] else 'FAIL'} "
+          f"({three['mae_increase']:+.1%})")
+
+
+def draw_sweep(summary, no_attack_mae):
+    # Imported here, so the pipeline images and the tests do not need matplotlib
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    counts = [s["count"] for s in summary]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4))
+    left.plot(counts, [s["detection_rate"] for s in summary], "o-", label="caught at some point")
+    left.plot(counts, [s["caught_within_3"] for s in summary], "s-", label="caught within 3 windows")
+    left.plot(counts, [s["left_out_at_end"] for s in summary], "^-", label="still left out at the end")
+    left.set(xlabel="Spoofed sensors", ylabel="Share of spoofed sensors", ylim=(-0.05, 1.05),
+             title="Detection", xticks=counts)
+    left.legend()
+    right.plot(counts, [s["mae_without_gate"] for s in summary], "o-", label="without gate")
+    right.plot(counts, [s["mae_with_gate"] for s in summary], "s-", label="with gate")
+    right.axhline(no_attack_mae, color="grey", linestyle="--", label="no attack")
+    right.axhline(no_attack_mae * (1 + MAX_MAE_INCREASE), color="red", linestyle=":", label="no attack + 10%")
+    right.set(xlabel="Spoofed sensors", ylabel="MAE (µg/m³)", title="Forecast error", xticks=counts)
+    right.legend()
+    fig.tight_layout()
+    path = f"{RESULTS_DIR}/spoof_sweep.png"
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
 def save(name, result):
     os.makedirs(RESULTS_DIR, exist_ok=True)
     path = f"{RESULTS_DIR}/{name}.json"
@@ -226,7 +387,7 @@ def accuracy():
     print(f"Saved {path}")
 
 
-COMMANDS = {"accuracy": accuracy, "mae": mae}
+COMMANDS = {"accuracy": accuracy, "mae": mae, "sweep": sweep}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VayuSense offline experiments")

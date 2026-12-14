@@ -66,7 +66,7 @@ def test_sensor_files_get_the_replay_hour_alignment(tmp_path, monkeypatch):
     assert list(readings["pm25"]) == [2.0, 15.0]
 
 
-@pytest.mark.parametrize("name", ["accuracy", "mae"])
+@pytest.mark.parametrize("name", ["accuracy", "mae", "sweep"])
 def test_every_experiment_has_a_command(name):
     assert name in experiments.COMMANDS
 
@@ -115,3 +115,53 @@ def test_gate_trusted_leaves_out_a_spoofed_sensor(monkeypatch):
     assert trusted == [1, 2]
     # The gate only sees readings from the playback start on, like the pipeline
     assert windows["window"].min() >= experiments.PLAYBACK_START
+
+
+# FR-E3: spoofing sweep
+
+def test_detection_windows_counts_from_the_attack_start():
+    windows = pd.DataFrame({
+        "sensor_id": 5,
+        "window": [ist("2022-11-23 18:00"), ist("2022-11-24 00:00"), ist("2022-11-24 06:00"),
+                   ist("2022-11-24 12:00"), ist("2022-11-24 18:00")],
+        "status": ["not_trusted", "trusted", "trusted", "not_trusted", "not_trusted"],
+    })
+    # A not-trusted window before the attack does not count; the start window is number 1
+    assert experiments.detection_windows(windows, 5, "2022-11-24", 6) == 3
+
+
+def test_detection_windows_is_none_when_never_caught():
+    windows = pd.DataFrame({"sensor_id": 5, "window": [ist("2022-11-24 00:00")], "status": ["trusted"]})
+    assert experiments.detection_windows(windows, 5, "2022-11-24", 6) is None
+
+
+def test_pick_sensors_is_repeatable_and_has_no_doubles():
+    first = experiments.pick_sensors([1, 2, 3, 4, 5, 6], 4, seed=7)
+    assert first == experiments.pick_sensors([1, 2, 3, 4, 5, 6], 4, seed=7)
+    assert len(set(first)) == 4
+
+
+def test_sweep_summary_checks_nfr_p4_and_nfr_se3(monkeypatch):
+    monkeypatch.setattr(experiments, "SWEEP_COUNTS", [3])
+    runs = [{"count": 3, "caught": 3, "detection_windows": {1: 3, 2: 3, 3: 5}, "left_out_at_end": 3,
+             "false_alarms": [], "gate_stops_pipeline": False, "mae_without_gate": 17.0, "mae_with_gate": 15.0},
+            {"count": 3, "caught": 2, "detection_windows": {4: 2, 5: 3, 6: None}, "left_out_at_end": 2,
+             "false_alarms": [9], "gate_stops_pipeline": False, "mae_without_gate": 17.0, "mae_with_gate": 17.0}]
+    s = experiments.summarise_sweep(runs, no_attack_mae=15.0)[0]
+    assert s["detection_rate"] == round(5 / 6, 3)
+    assert s["caught_within_3"] == round(4 / 6, 3)
+    assert s["median_detection_windows"] == 3.0
+    assert s["false_alarms"] == 0.5
+    assert s["mae_with_gate"] == 16.0
+    assert s["mae_increase"] == round(16 / 15 - 1, 3)
+    assert s["within_10_percent"] is True
+
+
+def test_detection_by_area_splits_lone_and_shared_spoofed_sensors():
+    runs = [{"spoofed": [1, 2, 3], "detection_windows": {"1": 3, "2": None, "3": 5}}]
+    area_of = {1: "west", 2: "north", 3: "north"}
+    groups = experiments.detection_by_area(runs, area_of)
+    assert groups["alone in its area"] == {"sensors": 1, "within_3": 1, "within_6": 1, "never": 0,
+                                           "detection_windows": [3]}
+    shared = groups["with another spoofed sensor in its area"]
+    assert (shared["sensors"], shared["within_6"], shared["never"]) == (2, 1, 1)
