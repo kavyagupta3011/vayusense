@@ -115,7 +115,7 @@ def update_state(state, sensor_id, window, failed, t):
         log("sensor_trusted_again", sensor_id=sensor_id, window=window)
 
 
-def run_gate(readings, sensors, stations, t):
+def run_gate(readings, sensors, stations, t, record=None):
     area = sensors.set_index("sensor_index")["area"].to_dict()
     station_of = sensors.set_index("sensor_index")["station"].to_dict()
     states = {s: new_state() for s in sensors["sensor_index"]}
@@ -145,6 +145,10 @@ def run_gate(readings, sensors, stations, t):
 
             state = states[s]
             update_state(state, s, window, failed[s], t)
+            if record is not None:
+                # Only the offline experiments pass a list, to see every window's result
+                record.append({"window": window, "sensor_id": s, "failed": list(failed[s]),
+                               "status": state["status"]})
             # Learn what is normal only from calm windows of a trusted sensor
             if (not failed[s] and state["status"] == "trusted"
                     and state["passes"] >= t["pass_windows"] and resid is not None):

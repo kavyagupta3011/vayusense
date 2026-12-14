@@ -194,3 +194,14 @@ def test_report_has_srs_fields(t, tmp_path, monkeypatch):
     assert saved["trusted_count"] == report["trusted_count"] == 2
     for key in ["sensor_id", "status", "failing_check", "consecutive_failures", "since"]:
         assert key in saved["sensors"][0]
+
+
+def test_record_keeps_every_sensor_window(t):
+    # The offline experiments pass a list to see each window's result
+    record = []
+    readings, sensors, stations = make_area(spoof_from="2022-07-04")
+    run_gate(readings, sensors, stations, t, record=record)
+    windows = readings["ts"].dt.floor("6h").nunique()
+    assert len(record) == 3 * windows
+    spoofed = [r for r in record if r["sensor_id"] == 3 and "neighbour" in r["failed"]]
+    assert spoofed and spoofed[-1]["status"] == "not_trusted"
