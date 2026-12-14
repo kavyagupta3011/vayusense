@@ -1,0 +1,120 @@
+{
+  "spoof_factor": 0.6,
+  "spoofed": [
+    48743,
+    32289,
+    48855
+  ],
+  "persistence": {
+    "mae": 15.355,
+    "by_area": {
+      "central": 19.949,
+      "north": 19.949,
+      "south_central": 6.966,
+      "west": 15.167
+    }
+  },
+  "runs": [
+    {
+      "scenario": "no attack",
+      "not_trusted": [
+        35653,
+        42727,
+        48955
+      ],
+      "spoofed_left_out": [],
+      "without_gate": {
+        "mae": 15.645,
+        "by_area": {
+          "central": 20.082,
+          "north": 18.678,
+          "south_central": 7.885,
+          "west": 16.183
+        },
+        "test_from": "2022-12-01",
+        "test_to": "2022-12-30"
+      },
+      "with_gate": {
+        "mae": 15.493,
+        "by_area": {
+          "central": 20.504,
+          "north": 18.852,
+          "south_central": 7.47,
+          "west": 15.426
+        },
+        "test_from": "2022-12-01",
+        "test_to": "2022-12-30"
+      }
+    },
+    {
+      "scenario": "3 spoofed from 2022-10-01",
+      "not_trusted": [
+        48743,
+        35653,
+        42727
+      ],
+      "spoofed_left_out": [
+        48743
+      ],
+      "without_gate": {
+        "mae": 15.761,
+        "by_area": {
+          "central": 19.308,
+          "north": 19.155,
+          "south_central": 8.206,
+          "west": 16.605
+        },
+        "test_from": "2022-12-01",
+        "test_to": "2022-12-30"
+      },
+      "with_gate": {
+        "mae": 15.465,
+        "by_area": {
+          "central": 19.978,
+          "north": 18.662,
+          "south_central": 7.805,
+          "west": 15.673
+        },
+        "test_from": "2022-12-01",
+        "test_to": "2022-12-30"
+      }
+    },
+    {
+      "scenario": "3 spoofed from 2022-11-24",
+      "not_trusted": [
+        48743,
+        32289,
+        35653,
+        42727,
+        48855
+      ],
+      "spoofed_left_out": [
+        48743,
+        32289,
+        48855
+      ],
+      "without_gate": {
+        "mae": 16.364,
+        "by_area": {
+          "central": 20.347,
+          "north": 20.413,
+          "south_central": 7.935,
+          "west": 17.03
+        },
+        "test_from": "2022-12-01",
+        "test_to": "2022-12-30"
+      },
+      "with_gate": {
+        "mae": 14.953,
+        "by_area": {
+          "central": 19.506,
+          "north": 19.102,
+          "south_central": 7.354,
+          "west": 14.142
+        },
+        "test_from": "2022-12-01",
+        "test_to": "2022-12-30"
+      }
+    }
+  ]
+}

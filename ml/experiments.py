@@ -4,6 +4,7 @@ They run on the downloaded 2022 files in data/, with the same trust gate code as
 pipeline, so the results are repeatable and do not need Minikube or the live database.
 
     python ml/experiments.py accuracy     # FR-E1: trust gate against the fault labels
+    python ml/experiments.py mae          # FR-E2: forecast error with and without the gate
 """
 
 import argparse
@@ -12,8 +13,11 @@ import io
 import json
 import os
 
+import numpy as np
 import pandas as pd
 
+from features import FEATURES, PLAYBACK_START, build_daily
+from train import split, train
 from trust_gate import load_stations, load_thresholds, run_gate
 
 SENSORS_FILE = os.getenv("SENSORS_FILE", "data_tools/selected_sensors.csv")
@@ -21,6 +25,13 @@ HISTORY_DIR = os.getenv("HISTORY_DIR", "data/sensors")
 LABEL_DIR = os.getenv("LABEL_DIR", "data/labelled")
 RESULTS_DIR = os.getenv("RESULTS_DIR", "docs/results")
 YEAR = 2022
+
+# Spoofing, as in sensors/replay.py: both channels times 0.6
+SPOOF_FACTOR = float(os.getenv("SPOOF_FACTOR", "0.6"))
+# One trusted sensor in each of 3 areas (north, west, south_central)
+SPOOFED_3 = [48743, 32289, 48855]
+# A long attack (two months before the test days) and a recent one (one week before)
+ATTACK_STARTS = ["2022-10-01", "2022-11-24"]
 
 # Fault label rules (data_tools/label_faults.py) and the gate checks that match them
 LABEL_RULES = ["impossible", "channel", "stuck", "station"]
@@ -111,6 +122,84 @@ def compare(windows, labelled):
     return result
 
 
+def spoof(readings, sensor_ids, start, factor=SPOOF_FACTOR):
+    # Lower both channels of the chosen sensors from the start time on
+    readings = readings.copy()
+    hit = readings["sensor_id"].isin(sensor_ids) & (readings["ts"] >= pd.Timestamp(start, tz="Asia/Kolkata"))
+    for column in ["pm25_a", "pm25_b", "pm25"]:
+        readings.loc[hit, column] = readings.loc[hit, column] * factor
+    return readings
+
+
+def gate_trusted(readings, sensors, stations, t):
+    # The pipeline runs the gate on the streamed readings, which start at PLAYBACK_START
+    streamed = readings[readings["ts"] >= PLAYBACK_START]
+    states, windows = gate_windows(streamed, sensors, stations, t)
+    trusted = [s for s, st in states.items() if st["status"] == "trusted"]
+    return trusted, states, windows
+
+
+def forecast_error(readings, sensors, use):
+    # Train on the sensors in use and score on the last 30 days, as train.py does.
+    # Every area keeps its rows, because the station value is always there
+    daily = build_daily(readings[readings["sensor_id"].isin(use)], sensors)
+    train_rows, test_rows = split(daily)
+    model = train(train_rows)
+    error = np.abs(model.predict(test_rows[FEATURES]) - test_rows["target"])
+    return {**error_summary(error, test_rows["area"]),
+            "test_from": str(test_rows["date"].min().date()),
+            "test_to": str(test_rows["date"].max().date())}
+
+
+def error_summary(error, area):
+    # Mean absolute error overall and for each area
+    error = pd.Series(np.asarray(error, dtype=float))
+    by_area = error.groupby(np.asarray(area, dtype=str)).mean()
+    return {"mae": round(float(error.mean()), 3), "by_area": {a: round(float(v), 3) for a, v in by_area.items()}}
+
+
+def persistence_error(readings, sensors):
+    # Baseline: tomorrow at the station will be the same as today
+    _, test_rows = split(build_daily(readings, sensors))
+    rows = test_rows.dropna(subset=["station_pm25"])
+    return error_summary((rows["station_pm25"] - rows["target"]).abs(), rows["area"])
+
+
+def mae():
+    t = load_thresholds()
+    sensors = pd.read_csv(SENSORS_FILE)
+    stations = load_stations(sensors)
+    clean = load_sensor_files(sensors)
+    every_sensor = list(sensors["sensor_index"])
+
+    scenarios = [("no attack", clean, [])]
+    for start in ATTACK_STARTS:
+        scenarios.append((f"3 spoofed from {start}", spoof(clean, SPOOFED_3, start), SPOOFED_3))
+
+    result = {"spoof_factor": SPOOF_FACTOR, "spoofed": SPOOFED_3,
+              "persistence": persistence_error(clean, sensors), "runs": []}
+    for name, readings, spoofed in scenarios:
+        trusted, _, _ = gate_trusted(readings, sensors, stations, t)
+        run = {"scenario": name,
+               "not_trusted": [int(s) for s in every_sensor if s not in trusted],
+               "spoofed_left_out": [int(s) for s in spoofed if s not in trusted],
+               "without_gate": forecast_error(readings, sensors, every_sensor),
+               "with_gate": forecast_error(readings, sensors, trusted)}
+        result["runs"].append(run)
+        print(f"{name}: not trusted at the end {run['not_trusted']}")
+    path = save("mae_by_area", result)
+
+    areas = sorted(result["persistence"]["by_area"])
+    print(f"\n{'':34}{'all':>7}" + "".join(f"{a:>15}" for a in areas))
+    rows = [("persistence baseline", result["persistence"])]
+    for run in result["runs"]:
+        rows += [(f"{run['scenario']}, no gate", run["without_gate"]),
+                 (f"{run['scenario']}, gate", run["with_gate"])]
+    for name, r in rows:
+        print(f"{name:34}{r['mae']:>7}" + "".join(f"{r['by_area'][a]:>15}" for a in areas))
+    print(f"Saved {path}")
+
+
 def save(name, result):
     os.makedirs(RESULTS_DIR, exist_ok=True)
     path = f"{RESULTS_DIR}/{name}.json"
@@ -137,7 +226,7 @@ def accuracy():
     print(f"Saved {path}")
 
 
-COMMANDS = {"accuracy": accuracy}
+COMMANDS = {"accuracy": accuracy, "mae": mae}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VayuSense offline experiments")
