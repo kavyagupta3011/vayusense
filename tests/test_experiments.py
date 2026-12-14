@@ -66,7 +66,7 @@ def test_sensor_files_get_the_replay_hour_alignment(tmp_path, monkeypatch):
     assert list(readings["pm25"]) == [2.0, 15.0]
 
 
-@pytest.mark.parametrize("name", ["accuracy", "mae", "sweep"])
+@pytest.mark.parametrize("name", ["accuracy", "mae", "sweep", "season"])
 def test_every_experiment_has_a_command(name):
     assert name in experiments.COMMANDS
 

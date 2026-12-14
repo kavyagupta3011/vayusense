@@ -167,3 +167,60 @@ area shows the limit clearly:
 
 With 3 spoofed sensors the forecast stays accurate whatever is caught, because the model leans most
 on the official station value, so NFR-SE3 holds even where detection is slow.
+
+## 4. Live spoofing demo on Kubernetes (UC-3)
+
+Steps: README, "Live spoofing demo (UC-3)". The 12 sensor pods replay 2022 at 2 seconds per hour
+into an empty readings database (`k8s/reset_demo.sh`). Three sensors, one per area, are set to
+spoofed through the `sensor-modes` ConfigMap (`k8s/spoof.sh`). The trust gate and the training
+then run as the same Kubernetes Jobs that the Jenkins Trust gate and Train stages use.
+Times below are data times; "windows" are counted as in section 3.
+
+### November replay: the attack is caught
+
+Spoofed: 48951 (north), 48927 (west), 48855 (south_central).
+
+| Sensor | Spoofed readings stored from | Not trusted from | Windows | Check | Trusted again after the attack |
+|--------|------------------------------|------------------|--------:|-------|-------------------------------|
+| 48951 | 11 Nov 18:00 | 12 Nov 06:00 | 3 | neighbour | 21 Nov 00:00 |
+| 48927 | 12 Nov 01:00 | 12 Nov 12:00 | 3 | neighbour | 22 Nov 12:00 |
+| 48855 | 12 Nov 03:00 | 12 Nov 18:00 | 4 | neighbour | 21 Nov 12:00 |
+
+- All three spoofed sensors were not trusted within 3 to 4 windows. For 48855 the first window was
+  only half spoofed (the attack reached it at 03:00, inside the 00:00 window), so it had 3 fully
+  spoofed windows, as NFR-P4 asks.
+- **The next training left them out**: `untrusted_sensors_left_out: [48951, 48927, 35653, 48855]`.
+  The model was trained on the other 8 sensors (FR-M3).
+- **35653 was not trusted for a real fault** (its channels disagree from 13 November,
+  `channel+neighbour`), so the same run also shows UC-4.
+- Two clean sensors in south_central (48955 and 49097) were not trusted for 18 hours when 48855
+  dropped, because the area's median moved with it. Both were trusted again on 13 November.
+  48927 was trusted again once for about a day before it was caught again.
+- After the attack was switched off (about 20 to 21 November), all three sensors were trusted again
+  within about 3 windows. At the end, 11 sensors were trusted and only 35653 was not.
+
+### July replay: the attack is mostly not caught
+
+The first run of the demo replayed July with the same three sensors. Only 48951 was caught
+(neighbour, 4 windows after the attack started). 48927 stayed trusted for the 9 days the attack
+ran. 48855 was only not trusted for its real channel fault on 13 July and was trusted again on
+17 July.
+
+The same attack was then run offline on the same days with `python ml/experiments.py season`
+(→ `docs/results/season.json`): the gate on 1 to 20 July, one sensor spoofed at a time from
+10 July 09:00, and the same on 1 to 20 November:
+
+| Area | July: caught | November: caught |
+|------|-------------|-----------------|
+| north (3 sensors) | 3 of 3, in 4 windows | 3 of 3, in 4 windows |
+| west (3 sensors) | 2 of 3, in 1 window* | 3 of 3, in 3 to 4 windows |
+| central (3 sensors) | 0 of 3 | 3 of 3, in 4 windows |
+| south_central (3 sensors) | 2 of 3, after 9 and 15 windows | 3 of 3, in 3 to 4 windows |
+
+\* In July, 32289 and 42347 already had real faults when the attack started, so the gate was
+already failing them.
+
+July is the monsoon: PM2.5 is low (about 5 to 20 µg/m³ in the demo) and jumps from hour to hour, so each
+sensor's usual difference from its neighbours varies a lot. The neighbour check's band is then wider
+than a 40% drop, and the attack hides inside normal noise. This is UC-3's other flow, where the
+attack is not caught, and it is why the demo replays November.

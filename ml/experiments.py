@@ -6,6 +6,7 @@ pipeline, so the results are repeatable and do not need Minikube or the live dat
     python ml/experiments.py accuracy     # FR-E1: trust gate against the fault labels
     python ml/experiments.py mae          # FR-E2: forecast error with and without the gate
     python ml/experiments.py sweep        # FR-E3, NFR-P4, NFR-SE3: 1, 2, 3, 4 and 6 spoofed sensors
+    python ml/experiments.py season       # the live demo's attack in July and in November
 """
 
 import argparse
@@ -361,6 +362,38 @@ def draw_sweep(summary, no_attack_mae):
     return path
 
 
+# The live demo's attack (README, UC-3): the gate starts on the first day, the attack on the 10th
+SEASONS = {"July": ("2022-07-01", "2022-07-20", "2022-07-10 09:00"),
+           "November": ("2022-11-01", "2022-11-20", "2022-11-10 09:00")}
+
+
+def season():
+    t = load_thresholds()
+    sensors = pd.read_csv(SENSORS_FILE)
+    stations = load_stations(sensors)
+    clean = load_sensor_files(sensors)
+    area_of = sensors.set_index("sensor_index")["area"].to_dict()
+
+    result = {}
+    for name, (first, last, start) in SEASONS.items():
+        days = clean[(clean["ts"] >= pd.Timestamp(first, tz="Asia/Kolkata"))
+                     & (clean["ts"] < pd.Timestamp(last, tz="Asia/Kolkata"))]
+        result[name] = {}
+        for sensor_id in sensors["sensor_index"]:
+            # One sensor spoofed at a time, so each result is about that sensor alone
+            _, windows = gate_windows(spoof(days, [sensor_id], start), sensors, stations, t)
+            result[name][str(sensor_id)] = {"area": area_of[sensor_id],
+                                            "windows": detection_windows(windows, sensor_id, start,
+                                                                         t["window_hours"])}
+    path = save("season", result)
+    print(f"{'sensor':>8}{'area':>15}" + "".join(f"{n:>10}" for n in SEASONS))
+    for sensor_id in sensors["sensor_index"]:
+        cells = [str(result[n][str(sensor_id)]["windows"]) for n in SEASONS]
+        print(f"{sensor_id:>8}{area_of[sensor_id]:>15}" + "".join(f"{c:>10}" for c in cells))
+    print("Windows to detection (None: never caught).")
+    print(f"Saved {path}")
+
+
 def save(name, result):
     os.makedirs(RESULTS_DIR, exist_ok=True)
     path = f"{RESULTS_DIR}/{name}.json"
@@ -387,7 +420,7 @@ def accuracy():
     print(f"Saved {path}")
 
 
-COMMANDS = {"accuracy": accuracy, "mae": mae, "sweep": sweep}
+COMMANDS = {"accuracy": accuracy, "mae": mae, "sweep": sweep, "season": season}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VayuSense offline experiments")
