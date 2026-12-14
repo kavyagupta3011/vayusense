@@ -96,8 +96,10 @@ Start Mosquitto, the ingest service, the 12 sensors and the API:
 
 - Dashboard: `minikube service api --url`
 - Spoof sensors: `./k8s/spoof.sh spoofed 48951` (back with `./k8s/spoof.sh real 48951` or `./k8s/configmaps.sh`)
-- Autoscaling: `./k8s/load_test.sh` sends heavy requests for 3 minutes; watch `kubectl get hpa api -w` go from 2 pods up to 5 and back
-- Daily retrain: the `retrain` CronJob starts the Jenkins job with RETRAIN=true at 02:30. Start it now with `kubectl create job --from=cronjob/retrain retrain-now`
+- Autoscaling: `./k8s/load_test.sh` sends heavy requests for 3 minutes; watch `kubectl get hpa api -w` go from 2 pods up to 6 and back (use `./k8s/load_test.sh 6 300` for more load)
+- Scheduled retrain: the `retrain` CronJob starts the Jenkins job with RETRAIN=true every 10 minutes. It is suspended by default;
+  switch it on with `kubectl patch cronjob retrain -p '{"spec":{"suspend":false}}'` and off with `"suspend":true`
+  (a deploy switches it off again). Run it once now with `kubectl create job --from=cronjob/retrain retrain-now`
 - Retrain once: `kubectl delete job retrain --ignore-not-found && kubectl apply -f k8s/retrain-job.yaml`, then `kubectl logs -f job/retrain`
 
 ### Rollout and rollback demo

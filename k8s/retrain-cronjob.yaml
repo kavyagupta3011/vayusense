@@ -1,4 +1,8 @@
-# Starts the Jenkins job with RETRAIN=true once a day (FR-C8).
+# Starts the Jenkins job with RETRAIN=true every 10 minutes (FR-K7, FR-C8).
+# Suspended by default, so it only runs while switched on for a demo:
+#   on:  kubectl patch cronjob retrain -p '{"spec":{"suspend":false}}'
+#   off: kubectl patch cronjob retrain -p '{"spec":{"suspend":true}}'
+# A deploy re-applies this file, which switches it off again.
 # Jenkins then runs the trust gate, training and quality gate, and only deploys a model that passes.
 # The retrain-bot login comes from the jenkins-trigger Secret, which Ansible fills from Vault.
 # Run it now: kubectl create job --from=cronjob/retrain retrain-now
@@ -11,8 +15,9 @@ metadata:
     app: retrain
     app.kubernetes.io/part-of: vayusense
 spec:
-  schedule: "30 2 * * *"      # 02:30 every night
+  schedule: "*/10 * * * *"    # every 10 minutes
   timeZone: Asia/Kolkata
+  suspend: true
   concurrencyPolicy: Forbid   # never start a second one while one is running
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
