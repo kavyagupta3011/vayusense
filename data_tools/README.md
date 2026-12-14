@@ -4,9 +4,23 @@ Scripts that create the project's data. Run them once, in this order, from the p
 
 ## Sources
 
-- **PurpleAir API**: 12 low-cost sensors in Bengaluru, hourly, 2022. Needs `PURPLEAIR_API_KEY` in `.env`.
+- **PurpleAir API**: 12 low-cost sensors in Bengaluru, hourly, 2022. Needs the PurpleAir key (see API keys below).
 - **CPCB Data Repository** (airquality.cpcb.gov.in/ccr → Data → CAAQMS Data Repository): 3 official stations, hourly, 2022. Downloaded by hand.
-- **OpenAQ API**: only used to find the official stations and their locations. Needs `OPENAQ_API_KEY` in `.env`.
+- **OpenAQ API**: only used to find the official stations and their locations. Needs the OpenAQ key (see API keys below).
+
+## API keys
+
+The keys are kept in Vault at `secret/vayusense/data-apis` (`purpleair_api_key`, `openaq_api_key`).
+The scripts read them through `vault_keys.py` with a short token that may only read this path (policy `data-tools`):
+
+```bash
+read -s -p "Vault root token: " VT; echo
+export VAULT_TOKEN=$(docker exec -e VAULT_TOKEN="$VT" vault vault token create -policy=data-tools -ttl=1h -field=token)
+unset VT
+python data_tools/find_stations.py     # prints "OPENAQ_API_KEY read from Vault"
+```
+
+Without `VAULT_TOKEN`, or if Vault can't be reached, the scripts fall back to `PURPLEAIR_API_KEY` / `OPENAQ_API_KEY` in `.env` (see `.env.example`).
 
 ## Scripts
 
