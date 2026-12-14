@@ -1,7 +1,6 @@
-import os
-
 import requests
-from dotenv import load_dotenv
+
+from vault_keys import get_api_key
 
 LOCATIONS_URL = "https://api.openaq.org/v3/locations"
 
@@ -9,10 +8,7 @@ LOCATIONS_URL = "https://api.openaq.org/v3/locations"
 BBOX = "77.35,12.75,77.85,13.20"
 PM25 = 2
 
-load_dotenv()
-API_KEY = os.getenv("OPENAQ_API_KEY")
-if not API_KEY:
-    raise SystemExit("OPENAQ_API_KEY is missing. Add it to .env")
+API_KEY = get_api_key("OPENAQ_API_KEY")
 
 params = {"bbox": BBOX, "parameters_id": PM25, "limit": 1000}
 response = requests.get(LOCATIONS_URL, headers={"X-API-Key": API_KEY}, params=params, timeout=30)

@@ -1,12 +1,12 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Folders with our code, so tests can import from them directly
-pythonpath = ["ml", "ingest", "app", "sensors"]
+pythonpath = ["ml", "ingest", "app", "sensors", "data_tools"]
 
 [tool.ruff]
 line-length = 120
 # Our code folders, so ruff knows these imports are ours
-src = [".", "ml", "ingest", "app", "sensors"]
+src = [".", "ml", "ingest", "app", "sensors", "data_tools"]
 
 [tool.ruff.lint]
 # Errors, pyflakes (unused imports and names) and import order

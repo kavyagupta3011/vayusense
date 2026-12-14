@@ -1,9 +1,9 @@
-import os
 import time
 
 import pandas as pd
 import requests
-from dotenv import load_dotenv
+
+from vault_keys import get_api_key
 
 HISTORY_URL = "https://api.purpleair.com/v1/sensors/{sensor_index}/history"
 SENSORS_FILE = "data/bengaluru_sensors.csv"
@@ -11,10 +11,7 @@ OUTPUT_FILE = "data/coverage.csv"
 YEARS = [2021, 2022]
 MIN_DAYS = 292  # 80% of 365
 
-load_dotenv()
-API_KEY = os.getenv("PURPLEAIR_API_KEY")
-if not API_KEY:
-    raise SystemExit("PURPLEAIR_API_KEY is missing. Add it to .env")
+API_KEY = get_api_key("PURPLEAIR_API_KEY")
 
 
 def count_days_with_data(sensor_index, year):

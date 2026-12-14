@@ -2,7 +2,8 @@ import os
 
 import pandas as pd
 import requests
-from dotenv import load_dotenv
+
+from vault_keys import get_api_key
 
 URL = "https://api.purpleair.com/v1/sensors"
 OUTPUT_FILE = "data/bengaluru_sensors.csv"
@@ -18,10 +19,7 @@ PARAMS = {
     "selng": 77.85,
 }
 
-load_dotenv()
-API_KEY = os.getenv("PURPLEAIR_API_KEY")
-if not API_KEY:
-    raise SystemExit("PURPLEAIR_API_KEY is missing. Add it to .env")
+API_KEY = get_api_key("PURPLEAIR_API_KEY")
 
 response = requests.get(URL, headers={"X-API-Key": API_KEY}, params=PARAMS, timeout=30)
 response.raise_for_status()

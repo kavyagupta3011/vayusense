@@ -3,7 +3,8 @@ import time
 
 import pandas as pd
 import requests
-from dotenv import load_dotenv
+
+from vault_keys import get_api_key
 
 HISTORY_URL = "https://api.purpleair.com/v1/sensors/{sensor_index}/history"
 FIELDS = "pm2.5_atm_a,pm2.5_atm_b,humidity,temperature"
@@ -14,10 +15,7 @@ YEAR = 2022
 # Hourly data is limited to 180 days per request, so the year is split into quarters
 QUARTERS = [("01-01", "04-01"), ("04-01", "07-01"), ("07-01", "10-01"), ("10-01", "01-01")]
 
-load_dotenv()
-API_KEY = os.getenv("PURPLEAIR_API_KEY")
-if not API_KEY:
-    raise SystemExit("PURPLEAIR_API_KEY is missing. Add it to .env")
+API_KEY = get_api_key("PURPLEAIR_API_KEY")
 
 
 def download_chunk(sensor_index, start, end):
