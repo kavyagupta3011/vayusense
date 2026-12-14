@@ -52,7 +52,53 @@ What this shows:
 
 ## 2. Forecast error with and without the gate (FR-E2)
 
-Added in #128.
+Command: `python ml/experiments.py mae` → `docs/results/mae_by_area.json`
+
+The model is trained exactly as `ml/train.py` does, once on all 12 sensors ("no gate") and once
+only on the sensors the gate still trusts at the end ("gate"). The gate runs on the readings from
+1 July on, like the pipeline, which streams from that date. Both are scored on the same last
+30 days (1 to 30 December 2022), which neither model has seen.
+
+The attack lowers both channels of 3 sensors by 40% (×0.6, as `sensors/replay.py` does): 48743
+(north), 32289 (west) and 48855 (south_central), one trusted sensor in each of three areas.
+It is run twice: a long attack from 1 October, and a recent one from 24 November.
+
+MAE in µg/m³ (lower is better):
+
+| Run | All areas | central | north | south_central | west |
+|-----|----------:|--------:|------:|--------------:|-----:|
+| Persistence baseline (tomorrow = today at the station) | 15.36 | 19.95 | 19.95 | 6.97 | 15.17 |
+| No attack, no gate | 15.65 | 20.08 | 18.68 | 7.89 | 16.18 |
+| No attack, gate | **15.49** | 20.50 | 18.85 | 7.47 | 15.43 |
+| 3 spoofed from 1 Oct, no gate | 15.76 | 19.31 | 19.16 | 8.21 | 16.61 |
+| 3 spoofed from 1 Oct, gate | **15.47** | 19.98 | 18.66 | 7.81 | 15.67 |
+| 3 spoofed from 24 Nov, no gate | 16.36 | 20.35 | 20.41 | 7.94 | 17.03 |
+| 3 spoofed from 24 Nov, gate | **14.95** | 19.51 | 19.10 | 7.35 | 14.14 |
+
+Sensors not trusted at the end of each run:
+
+| Run | Not trusted | Spoofed sensors left out |
+|-----|-------------|--------------------------|
+| No attack | 35653, 42727, 48955 | – |
+| 3 spoofed from 1 Oct | 48743, 35653, 42727 | 1 of 3 (48743) |
+| 3 spoofed from 24 Nov | 48743, 32289, 48855, 35653, 42727 | 3 of 3 |
+
+What this shows:
+
+- **Without an attack, the gate does not hurt**: MAE 15.49 with the gate against 15.65 without.
+  It leaves out three sensors with real faults (35653's channels disagree from mid-November to the end of the year).
+- **A recent attack hurts the forecast without the gate** (16.36, +4.6%), mostly in north and west,
+  where a spoofed sensor pulls the area average down. **With the gate, all 3 spoofed sensors are
+  left out and the MAE drops to 14.95**, 8.6% better than without the gate.
+- **A long attack is only partly caught.** After two months, 2 of the 3 spoofed sensors are trusted
+  again: when a not-trusted sensor passes three windows in a row, it is trusted again and the gate
+  slowly learns its lowered level as normal. The forecast still stays close (15.47), because the
+  model leans most on the station value, but this is a real limit of the neighbour check.
+- The spoofed sensors move the MAE by about 0.7 µg/m³ at most. The forecast uses the official station
+  value as a feature, and a 40% drop in one of three sensors changes an area average by about 13%.
+- In these 30 December days the model is only about as good as the persistence baseline
+  (15.5 against 15.4). This is reported as it is; the gate comparison above uses the same model
+  and the same days, so it is not affected.
 
 ## 3. Spoofing 1, 2, 3, 4 and 6 sensors (FR-E3, NFR-P4, NFR-SE3)
 

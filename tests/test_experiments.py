@@ -66,6 +66,52 @@ def test_sensor_files_get_the_replay_hour_alignment(tmp_path, monkeypatch):
     assert list(readings["pm25"]) == [2.0, 15.0]
 
 
-@pytest.mark.parametrize("name", ["accuracy"])
+@pytest.mark.parametrize("name", ["accuracy", "mae"])
 def test_every_experiment_has_a_command(name):
     assert name in experiments.COMMANDS
+
+
+# FR-E2: spoofing and forecast error
+
+def test_spoof_lowers_only_the_chosen_sensors_from_the_start():
+    readings = pd.DataFrame({
+        "sensor_id": [1, 1, 2, 2],
+        "ts": [ist("2022-10-01 00:00"), ist("2022-10-02 00:00")] * 2,
+        "pm25_a": [10.0, 10.0, 10.0, 10.0], "pm25_b": [20.0, 20.0, 20.0, 20.0], "pm25": [15.0] * 4,
+    })
+    out = experiments.spoof(readings, [1], "2022-10-02", factor=0.6)
+    assert list(out["pm25_a"]) == [10.0, 6.0, 10.0, 10.0]
+    assert list(out["pm25_b"]) == [20.0, 12.0, 20.0, 20.0]
+    assert out.loc[1, "pm25"] == pytest.approx(9.0)
+    # The input is not changed
+    assert readings.loc[1, "pm25_a"] == 10.0
+
+
+def test_error_summary_gives_overall_and_per_area_mae():
+    s = experiments.error_summary([1.0, 3.0, 10.0, 20.0], ["north", "north", "west", "west"])
+    assert s["mae"] == 8.5
+    assert s["by_area"] == {"north": 2.0, "west": 15.0}
+
+
+def test_gate_trusted_leaves_out_a_spoofed_sensor(monkeypatch):
+    import json
+    from pathlib import Path
+
+    import numpy as np
+
+    t = json.loads((Path(__file__).parent.parent / "config" / "thresholds.json").read_text())
+    hours = pd.date_range("2022-06-25", periods=12 * 24, freq="h", tz="Asia/Kolkata")
+    level = 30 + 10 * np.sin(np.arange(len(hours)) / 5)
+    rng = np.random.default_rng(1)
+    rows = [pd.DataFrame({"sensor_id": s, "ts": hours, "pm25_a": level * rng.normal(1, 0.03, len(hours))})
+            for s in [1, 2, 3]]
+    readings = pd.concat(rows, ignore_index=True)
+    readings["pm25_b"] = readings["pm25_a"]
+    readings["pm25"] = readings["pm25_a"]
+    readings = experiments.spoof(readings, [3], "2022-07-04")
+    sensors = pd.DataFrame({"sensor_index": [1, 2, 3], "area": "north", "station": "Hebbal"})
+    stations = {"Hebbal": pd.Series(level * 0.8, index=hours)}
+    trusted, states, windows = experiments.gate_trusted(readings, sensors, stations, t)
+    assert trusted == [1, 2]
+    # The gate only sees readings from the playback start on, like the pipeline
+    assert windows["window"].min() >= experiments.PLAYBACK_START
