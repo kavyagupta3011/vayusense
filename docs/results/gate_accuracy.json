@@ -1,0 +1,188 @@
+{
+  "windows": 16107,
+  "faulty_windows": 708,
+  "any_check": {
+    "tp": 566,
+    "fp": 526,
+    "fn": 142,
+    "tn": 14873,
+    "precision": 0.518,
+    "recall": 0.799,
+    "f1": 0.629
+  },
+  "not_trusted": {
+    "tp": 466,
+    "fp": 400,
+    "fn": 242,
+    "tn": 14999,
+    "precision": 0.538,
+    "recall": 0.658,
+    "f1": 0.592
+  },
+  "per_check": {
+    "range": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 703,
+      "tn": 15399,
+      "precision": 1.0,
+      "recall": 0.007,
+      "f1": 0.014
+    },
+    "channel": {
+      "tp": 545,
+      "fp": 0,
+      "fn": 163,
+      "tn": 15399,
+      "precision": 1.0,
+      "recall": 0.77,
+      "f1": 0.87
+    },
+    "time": {
+      "tp": 5,
+      "fp": 4,
+      "fn": 703,
+      "tn": 15395,
+      "precision": 0.556,
+      "recall": 0.007,
+      "f1": 0.014
+    },
+    "neighbour": {
+      "tp": 378,
+      "fp": 523,
+      "fn": 330,
+      "tn": 14876,
+      "precision": 0.42,
+      "recall": 0.534,
+      "f1": 0.47
+    }
+  },
+  "caught_per_label": {
+    "impossible": {
+      "windows": 5,
+      "flagged": 1.0
+    },
+    "channel": {
+      "windows": 545,
+      "flagged": 1.0
+    },
+    "stuck": {
+      "windows": 0,
+      "flagged": null
+    },
+    "station": {
+      "windows": 178,
+      "flagged": 0.202
+    }
+  },
+  "per_sensor": {
+    "32289": {
+      "tp": 3,
+      "fp": 168,
+      "fn": 6,
+      "tn": 1172,
+      "precision": 0.018,
+      "recall": 0.333,
+      "f1": 0.033
+    },
+    "35653": {
+      "tp": 180,
+      "fp": 7,
+      "fn": 0,
+      "tn": 1166,
+      "precision": 0.963,
+      "recall": 1.0,
+      "f1": 0.981
+    },
+    "42325": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 21,
+      "tn": 1381,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "42347": {
+      "tp": 274,
+      "fp": 105,
+      "fn": 12,
+      "tn": 824,
+      "precision": 0.723,
+      "recall": 0.958,
+      "f1": 0.824
+    },
+    "42727": {
+      "tp": 1,
+      "fp": 20,
+      "fn": 15,
+      "tn": 1365,
+      "precision": 0.048,
+      "recall": 0.062,
+      "f1": 0.054
+    },
+    "48691": {
+      "tp": 3,
+      "fp": 28,
+      "fn": 8,
+      "tn": 1270,
+      "precision": 0.097,
+      "recall": 0.273,
+      "f1": 0.143
+    },
+    "48743": {
+      "tp": 68,
+      "fp": 0,
+      "fn": 17,
+      "tn": 1320,
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.889
+    },
+    "48855": {
+      "tp": 11,
+      "fp": 17,
+      "fn": 19,
+      "tn": 1255,
+      "precision": 0.393,
+      "recall": 0.367,
+      "f1": 0.379
+    },
+    "48927": {
+      "tp": 2,
+      "fp": 103,
+      "fn": 9,
+      "tn": 1129,
+      "precision": 0.019,
+      "recall": 0.182,
+      "f1": 0.034
+    },
+    "48951": {
+      "tp": 4,
+      "fp": 1,
+      "fn": 8,
+      "tn": 1399,
+      "precision": 0.8,
+      "recall": 0.333,
+      "f1": 0.471
+    },
+    "48955": {
+      "tp": 13,
+      "fp": 34,
+      "fn": 14,
+      "tn": 1265,
+      "precision": 0.277,
+      "recall": 0.481,
+      "f1": 0.351
+    },
+    "49097": {
+      "tp": 7,
+      "fp": 40,
+      "fn": 13,
+      "tn": 1327,
+      "precision": 0.149,
+      "recall": 0.35,
+      "f1": 0.209
+    }
+  }
+}
