@@ -1,6 +1,6 @@
 # Elasticsearch and Kibana for VayuSense logs (FR-M1).
 # Start it with the setup_elk Ansible role, which passes the passwords from Vault:
-#   cd ansible && ansible-playbook elk.yml
+#   cd ansible && ansible-playbook site.yml --tags elk
 # Security is on: every request needs a login. Ports are open only on this laptop
 # (127.0.0.1) and on the Minikube network, so Filebeat in the cluster can send logs.
 services:
@@ -14,11 +14,11 @@ services:
       # No TLS: traffic never leaves this laptop
       xpack.security.http.ssl.enabled: "false"
       xpack.security.transport.ssl.enabled: "false"
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?run through ansible-playbook elk.yml}
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?run through ansible-playbook site.yml --tags elk}
       ES_JAVA_OPTS: -Xms1g -Xmx1g
     ports:
       - "127.0.0.1:9200:9200"
-      - "${MINIKUBE_GATEWAY:?run through ansible-playbook elk.yml}:9200:9200"
+      - "${MINIKUBE_GATEWAY:?run through ansible-playbook site.yml --tags elk}:9200:9200"
     volumes:
       - es-data:/usr/share/elasticsearch/data
     mem_limit: 2g
@@ -36,7 +36,7 @@ services:
     environment:
       ELASTICSEARCH_HOSTS: http://elasticsearch:9200
       ELASTICSEARCH_USERNAME: kibana_system
-      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?run through ansible-playbook elk.yml}
+      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?run through ansible-playbook site.yml --tags elk}
     ports:
       - "127.0.0.1:5601:5601"
     mem_limit: 1g

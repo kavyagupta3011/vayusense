@@ -1,0 +1,56 @@
+# The one entry point for every Ansible role (FR-K8): vault_secrets, deploy_k8s, setup_elk, cleanup.
+# Pick the part to run with --tags:
+#   ansible-playbook site.yml --tags push    -e image_tag=<build>   Docker Hub login from Vault, push images
+#   ansible-playbook site.yml --tags deploy  -e image_tag=<build>   deploy to Kubernetes, roll back on failure
+#   ansible-playbook site.yml --tags cleanup                        old image tags and finished Jobs
+#   ansible-playbook site.yml --tags elk                            set up ELK (needs VAULT_TOKEN, by hand only)
+# Without --tags it runs push, deploy and cleanup; elk only runs when asked for.
+
+- name: Push the images with the Docker Hub login from Vault
+  hosts: local
+  gather_facts: false
+  tags: [push]
+  vars:
+    images: [vayusense-sensor, vayusense-app, vayusense-ml]
+  tasks:
+    - name: Log in through Vault, push, and always log out
+      block:
+        - name: Get the Docker Hub login from Vault
+          ansible.builtin.import_role:
+            name: vault_secrets
+
+        - name: Push each image with the build tag and latest
+          ansible.builtin.command: docker push {{ registry_user }}/{{ item.0 }}:{{ item.1 }}
+          loop: "{{ images | product([image_tag, 'latest']) | list }}"
+          register: push_result
+          # Slow Wi-Fi can time out one push; try each image up to 3 times
+          retries: 3
+          delay: 15
+          until: push_result is succeeded
+          changed_when: true
+      always:
+        - name: Log Docker out, so no token stays on disk
+          ansible.builtin.command: docker logout
+          changed_when: true
+
+- name: Deploy VayuSense to Kubernetes
+  hosts: local
+  gather_facts: false
+  tags: [deploy]
+  roles:
+    - deploy_k8s
+
+- name: Set up Elasticsearch and Kibana
+  hosts: local
+  gather_facts: false
+  # "never" keeps it out of a plain run; it only runs with --tags elk
+  tags: [elk, never]
+  roles:
+    - setup_elk
+
+- name: Clean up after a build
+  hosts: local
+  gather_facts: false
+  tags: [cleanup]
+  roles:
+    - cleanup

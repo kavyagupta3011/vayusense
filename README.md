@@ -108,7 +108,7 @@ Start Mosquitto, the ingest service, the 12 sensors and the API:
 Keep it running in a second terminal during each demo:
 
 1. Normal rollout: start a Jenkins build. The API pods are replaced one at a time; every answer stays 200.
-2. Automatic rollback: `cd ansible && ansible-playbook deploy.yml -e image_tag=broken -e rollout_timeout=90`.
+2. Automatic rollback: `cd ansible && ansible-playbook site.yml --tags deploy -e image_tag=broken -e rollout_timeout=90`.
    The new pods cannot start, Ansible puts the previous tag back, and the old API pods keep answering.
 3. Manual rollback: `kubectl rollout history deployment/api` lists the builds; `kubectl rollout undo deployment/api` goes back one.
    Afterwards deploy the current build again with Ansible, so the cluster matches Jenkins.
@@ -132,7 +132,7 @@ Deploy a version by hand (the same playbook Jenkins runs):
 
     cd ansible
     ansible-playbook ping.yml                      # Ansible and the cluster work
-    ansible-playbook deploy.yml -e image_tag=16    # applies k8s/ with tag 16 and waits
+    ansible-playbook site.yml --tags deploy -e image_tag=16    # applies k8s/ with tag 16 and waits
 
 | Role | What it does |
 |------|--------------|
@@ -141,7 +141,9 @@ Deploy a version by hand (the same playbook Jenkins runs):
 | `setup_elk` | Starts Elasticsearch and Kibana with passwords from Vault and creates the Filebeat writer user |
 | `cleanup` | Removes old image tags (keeps the newest 3 and the deployed one) and Jobs that finished successfully |
 
-`push.yml` needs `VAULT_ROLE_ID` and `VAULT_SECRET_ID` in the environment; Jenkins sets them from its credentials.
+Everything runs through one playbook, `ansible/site.yml`, which calls the roles `vault_secrets`, `deploy_k8s`, `setup_elk` and `cleanup`.
+Pick a part with `--tags push`, `deploy`, `cleanup` or `elk` (elk only runs when asked for).
+The push and deploy parts need `VAULT_ROLE_ID` and `VAULT_SECRET_ID` in the environment; Jenkins sets them from its credentials.
 A deploy never resets the `sensor-modes` ConfigMap, so a spoofed sensor stays spoofed.
 
 ## Logs with ELK
@@ -152,7 +154,7 @@ the `setup_elk` role passes them to the containers, so they are never written to
 
     cd ansible
     read -s VAULT_TOKEN && export VAULT_TOKEN    # the Vault root token
-    ansible-playbook elk.yml                     # starts ELK, creates the filebeat_writer user
+    ansible-playbook site.yml --tags elk         # starts ELK, creates the filebeat_writer user
     unset VAULT_TOKEN
 
 - Kibana: http://localhost:5601, user `elastic`. The dashboard **VayuSense overview** (`elk/kibana/dashboard.ndjson`) is loaded by `setup_elk`;
