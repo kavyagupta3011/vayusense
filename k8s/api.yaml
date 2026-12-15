@@ -1,4 +1,4 @@
-# Forecast API and dashboard: 2 to 5 pods (see hpa.yaml) behind a NodePort Service
+# Forecast API and dashboard: 2 to 6 pods (see hpa.yaml) behind a NodePort Service
 apiVersion: apps/v1
 kind: Deployment
 metadata:
