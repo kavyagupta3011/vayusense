@@ -36,7 +36,7 @@ CSE 816 Software Production Engineering, final project.
     ansible/      site.yml and the roles vault_secrets, deploy_k8s, setup_elk, cleanup
     elk/          Elasticsearch, Logstash and Kibana (Compose), Logstash pipeline, Kibana dashboard
     vault/        Vault setup and policies
-    docs/         SRS (versions 1.0 and 1.1) and experiment results
+    docs/         SRS (versions 1.0 and 1.1), experiment results and screenshots
     Jenkinsfile   the CI/CD pipeline
 
 ## Documents
@@ -44,6 +44,7 @@ CSE 816 Software Production Engineering, final project.
 - [Software Requirements Specification, version 1.1](docs/SRS/Vayusense_Srs_v1.1.pdf): the current version, matching the finished project (see its revision history)
 - [Software Requirements Specification, version 1.0](docs/SRS/Vayusense_Srs.pdf): the first version, written before development
 - [Experiment results](docs/results.md)
+- [Screenshots](docs/screenshots/): screenshots from every phase, named by phase (p0 to p10)
 
 ## Running locally
 
