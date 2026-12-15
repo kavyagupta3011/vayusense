@@ -17,19 +17,27 @@ CSE 816 Software Production Engineering, final project.
 - HashiCorp Vault
 - ELK (Elasticsearch, Logstash, Kibana) with Filebeat
 
-## Planned structure
+## Links
 
-    data_tools/   download and fault labelling scripts
+- Docker images: [vayusense-app](https://hub.docker.com/r/kavyagupta3011/vayusense-app),
+  [vayusense-sensor](https://hub.docker.com/r/kavyagupta3011/vayusense-sensor),
+  [vayusense-ml](https://hub.docker.com/r/kavyagupta3011/vayusense-ml)
+
+## Repository structure
+
+    data_tools/   download, cleaning and fault labelling scripts (run once)
     sensors/      sensor replay
     ingest/       ingest service (MQTT to SQLite)
-    app/          forecast API
-    ml/           trust gate, training, quality gate
-    tests/        unit tests
-    k8s/          Kubernetes manifests
-    ansible/      Ansible roles
-    elk/          ELK setup
-    vault/        Vault setup
-    docs/         SRS and report
+    app/          forecast API and dashboard
+    ml/           trust gate, training, quality gate, offline experiments
+    config/       sensor modes (spoof switch) and trust gate thresholds
+    tests/        unit tests (pytest)
+    k8s/          Kubernetes manifests and helper scripts
+    ansible/      site.yml and the roles vault_secrets, deploy_k8s, setup_elk, cleanup
+    elk/          Elasticsearch, Logstash and Kibana (Compose), Logstash pipeline, Kibana dashboard
+    vault/        Vault setup and policies
+    docs/         SRS (versions 1.0 and 1.1) and experiment results
+    Jenkinsfile   the CI/CD pipeline
 
 ## Documents
 
@@ -163,9 +171,33 @@ Each step says how long to wait.
 
        ./k8s/reset_demo.sh 2022-07-01
 
+## CI/CD with Jenkins
+
+The pipeline is the `Jenkinsfile` in this repository. A merge into `main` reaches Jenkins through a GitHub
+webhook (ngrok forwards a fixed domain to Jenkins on port 8080), and Jenkins runs:
+
+1. Checkout, then ruff and pytest in a `python:3.10` container
+2. With `RETRAIN=true` only: trust gate, training and quality gate, each as a Job in the cluster (`k8s/run_step.sh`)
+3. Build the three images, tagged with the build number and `latest`
+4. Push them to Docker Hub (`site.yml --tags push`) and deploy them (`site.yml --tags deploy`)
+5. Afterwards: an email when a build fails or is fixed, and the cleanup role
+
+GitHub Actions (`.github/workflows/tests.yml`) runs the same ruff and pytest on every pull request; `main` is protected,
+so a PR can only be merged when that check passes.
+
+## Starting everything after a reboot
+
+    cd ~/Documents/Spe_Project_Vayusense && source .venv/bin/activate
+    minikube start -p vayusense
+    kubectl config set-context --current --namespace=vayusense
+    docker start vault elasticsearch logstash kibana
+    docker exec -it vault vault operator unseal          # if `vault status` says Sealed true
+    ngrok http --url=<your ngrok domain> 8080            # in its own terminal, for the webhook
+
 ## Deploying with Ansible and Vault
 
-Jenkins deploys through Ansible, and reads the Docker Hub login from Vault.
+Jenkins deploys through Ansible. Every credential (Docker Hub, Gmail, GitHub token and webhook secret, the Jenkins
+trigger token, the PurpleAir and OpenAQ keys, the ELK passwords) is kept in Vault; see `vault/README.md`.
 
 Install Ansible once for every user on the laptop (my user and jenkins):
 
