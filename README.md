@@ -43,6 +43,7 @@ CSE 816 Software Production Engineering, final project.
 
 - [Software Requirements Specification, version 1.1](docs/SRS/Vayusense_Srs_v1.1.pdf): the current version, matching the finished project (see its revision history)
 - [Software Requirements Specification, version 1.0](docs/SRS/Vayusense_Srs.pdf): the first version, written before development
+- [Final project report](docs/report/DeployDev.pdf)
 - [Experiment results](docs/results.md)
 - [Screenshots](docs/screenshots/): screenshots from every phase, named by phase (p0 to p10)
 
